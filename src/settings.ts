@@ -7,7 +7,7 @@ export interface Rendition {
 }
 
 export interface VideoLoopSettings {
-  /** The MP4s to make, in any number. The widest is the HD of praxiloop. Default: 360, 540 and 720 wide. */
+  /** The MP4s to make, in any number. The widest is the HD of praxi. Default: 360, 540 and 720 wide. */
   renditions?: Rendition[]
   /** Frames per second. Default: 30. */
   frameRate?: number
@@ -52,7 +52,7 @@ function ratioOf(value: string) {
   const [, width, height] = /^(\d+(?:\.\d+)?)[:/](\d+(?:\.\d+)?)$/.exec(value) ?? []
   const ratio = Number(width) / Number(height)
   if (!Number.isFinite(ratio) || ratio <= 0)
-    throw new Error(`sanity-plugin-praxiloop: aspectRatio "${value}" is not like "4:5"`)
+    throw new Error(`sanity-plugin-praxi: aspectRatio "${value}" is not like "4:5"`)
   return ratio
 }
 
@@ -63,7 +63,7 @@ export function resolveSettings(...layers: (VideoLoopSettings | undefined)[]): S
     for (const [key, value] of Object.entries(layer ?? {}))
       if (value !== undefined) Object.assign(merged, {[key]: value})
   const {renditions = DEFAULTS.renditions, posterTimes = DEFAULTS.posterTimes, aspectRatio, audio} = merged
-  if (!renditions.length) throw new Error('sanity-plugin-praxiloop: renditions is empty')
+  if (!renditions.length) throw new Error('sanity-plugin-praxi: renditions is empty')
   return {
     renditions: [...renditions].sort((a, b) => a.width - b.width),
     frameRate: merged.frameRate ?? DEFAULTS.frameRate,

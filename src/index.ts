@@ -5,7 +5,7 @@ import type {VideoLoopSettings} from './settings.ts'
 
 /** Adds the `videoLoop` field: drop a video, it is encoded in the browser and stored in your assets. */
 export const videoLoops = definePlugin<VideoLoopSettings | void>((settings) => ({
-  name: 'sanity-plugin-praxiloop',
+  name: 'sanity-plugin-praxi',
   schema: {types: [videoLoopType(settings ?? {})]},
 }))
 
