@@ -12,11 +12,11 @@
     "upload",
     "autoplay"
   ],
-  "homepage": "https://github.com/benitodotcool/sanity-plugin-praxiloop#readme",
-  "bugs": "https://github.com/benitodotcool/sanity-plugin-praxiloop/issues",
+  "homepage": "https://github.com/brun-network/sanity-plugin-praxiloop#readme",
+  "bugs": "https://github.com/brun-network/sanity-plugin-praxiloop/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/benitodotcool/sanity-plugin-praxiloop.git"
+    "url": "git+https://github.com/brun-network/sanity-plugin-praxiloop.git"
   },
   "license": "MIT",
   "author": "Brun Network® (https://brun.network)",

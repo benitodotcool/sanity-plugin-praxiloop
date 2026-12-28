@@ -2,7 +2,7 @@
 
 **Fast video loops, straight from Sanity. No streaming service.**
 
-Drop a video in the Studio: it is compressed in your browser and stored as light files in your Sanity assets. One place for all your content, no other account to pay or plug in, and the quota of your Sanity plan put to use, the free one included. Pair it with [praxiloop](https://github.com/benitodotcool/praxiloop) to play many videos at once, smoothly.
+Drop a video in the Studio: it is compressed in your browser and stored as light files in your Sanity assets. One place for all your content, no other account to pay or plug in, and the quota of your Sanity plan put to use, the free one included. Pair it with [praxiloop](https://github.com/brun-network/praxiloop) to play many videos at once, smoothly.
 
 > **Status: in development.** Not on npm yet. The encoding and the field work in tests; they have not been used in a live Studio yet.
 
@@ -70,7 +70,7 @@ defineField({name: 'cover', type: 'videoLoop', options: {aspectRatio: '16:9'}})
 
 ## On your site
 
-With [praxiloop](https://github.com/benitodotcool/praxiloop):
+With [praxiloop](https://github.com/brun-network/praxiloop):
 
 ```ts
 import {CLIP, sanityPoster} from 'praxiloop/sanity'
@@ -92,7 +92,7 @@ It gives the files as blobs, without uploading them.
 
 ## Browsers
 
-The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos are encoded without tone mapping: the field warns that their colours may look flat. For those, or for a whole folder at once, use [`praxiloop encode`](https://github.com/benitodotcool/praxiloop#make-them-with-one-command) and ffmpeg.
+The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos are encoded without tone mapping: the field warns that their colours may look flat. For those, or for a whole folder at once, use [`praxiloop encode`](https://github.com/brun-network/praxiloop#make-them-with-one-command) and ffmpeg.
 
 ## What fits in a Sanity plan
 
