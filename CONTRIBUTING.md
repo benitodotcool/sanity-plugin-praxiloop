@@ -31,7 +31,9 @@ Two details matter to the player: a key frame lands on every still, and the soun
 
 ## Commits
 
-Conventional commits: `type(scope): what changed`, imperative, lowercase, no period. Types: feat, fix, refactor, docs, test, chore, ci.
+Conventional commits: `type(scope): what changed`, imperative, lowercase, no period. Types: feat, fix, refactor, perf, style, docs, test, build, ci, chore, revert.
+
+One logical change per commit, and no AI signature in the message. CI checks the new commits of every pull request with `scripts/check-commits.sh`, which also runs by hand: `scripts/check-commits.sh origin/main..HEAD`. `.claude/settings.json` keeps Claude Code from adding its signature.
 
 ## Merging
 
