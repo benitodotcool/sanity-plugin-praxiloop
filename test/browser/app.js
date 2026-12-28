@@ -9,7 +9,7 @@ import {encodeVideo} from '../../dist/encode.js'
 import {createInput} from '../../dist/input.js'
 import {uploads, writes} from './fake-sanity.js'
 
-const source = async () => new File([await (await fetch('/source.webm')).blob()], 'source.webm', {type: 'video/webm'})
+const source = async () => new File([await (await fetch('/source.mp4')).blob()], 'source.mp4', {type: 'video/mp4'})
 const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4]})
 
 async function describeVideo({width, height, blob}) {
