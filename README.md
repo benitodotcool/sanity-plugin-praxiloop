@@ -1,22 +1,22 @@
-# sanity-plugin-praxiloop
+# sanity-plugin-praxi
 
 **Fast video loops, straight from Sanity. No streaming service.**
 
-Drop a video in the Studio: it is compressed in your browser and stored as light files in your Sanity assets. One place for all your content, no other account to pay or plug in, and the quota of your Sanity plan put to use, the free one included. Pair it with [praxiloop](https://github.com/brun-network/praxiloop) to play many videos at once, smoothly.
+Drop a video in the Studio: it is compressed in your browser and stored as light files in your Sanity assets. One place for all your content, no other account to pay or plug in, and the quota of your Sanity plan put to use, the free one included. Pair it with [praxi](https://github.com/brun-network/praxi) to play many videos at once, smoothly.
 
 > **Status: in development.** Not on npm yet. The encoding and the field work in tests; they have not been used in a live Studio yet.
 
 ## Install
 
 ```sh
-npm install sanity-plugin-praxiloop
+npm install sanity-plugin-praxi
 ```
 
 Sanity Studio 6.28 or later, version 7 included.
 
 ```ts
 // sanity.config.ts
-import {videoLoops} from 'sanity-plugin-praxiloop'
+import {videoLoops} from 'sanity-plugin-praxi'
 
 export default defineConfig({
   // ...
@@ -70,10 +70,10 @@ defineField({name: 'cover', type: 'videoLoop', options: {aspectRatio: '16:9'}})
 
 ## On your site
 
-With [praxiloop](https://github.com/brun-network/praxiloop):
+With [praxi](https://github.com/brun-network/praxi):
 
 ```ts
-import {CLIP, sanityPoster} from 'praxiloop/sanity'
+import {CLIP, sanityPoster} from 'praxi/sanity'
 
 const QUERY = defineQuery(`*[_type == 'series'][0]{'clips': medias[].video{${CLIP}}}`)
 ```
@@ -83,7 +83,7 @@ With another player, the files are plain assets: `video.renditions[]{width, 'url
 ## Your own upload
 
 ```ts
-import {encodeVideo} from 'sanity-plugin-praxiloop'
+import {encodeVideo} from 'sanity-plugin-praxi'
 
 const {renditions, posters, audio, duration} = await encodeVideo(file, settings, {onProgress, signal})
 ```
@@ -92,7 +92,7 @@ It gives the files as blobs, without uploading them.
 
 ## Browsers
 
-The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos are encoded without tone mapping: the field warns that their colours may look flat. For those, or for a whole folder at once, use [`praxiloop encode`](https://github.com/brun-network/praxiloop#make-them-with-one-command) and ffmpeg.
+The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos are encoded without tone mapping: the field warns that their colours may look flat. For those, or for a whole folder at once, use [`praxi encode`](https://github.com/brun-network/praxi#make-them-with-one-command) and ffmpeg.
 
 ## What fits in a Sanity plan
 
