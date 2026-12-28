@@ -1,0 +1,46 @@
+# Contributing
+
+Thanks for helping. Issues and pull requests are welcome, in English.
+
+## Setup
+
+Node 22 or later.
+
+```sh
+npm install
+npx playwright install chromium   # once
+npm test               # sizes, loudness, queue and writes, in Node
+npm run test:browser   # a real encode and the field, in Chromium
+npm run check          # everything, plus the package lint
+```
+
+`BROWSER=webkit npm run test:browser` runs them on the engine of Safari.
+
+## Where things are
+
+| File | Role |
+| --- | --- |
+| `settings.ts` | Defaults, crop and sizes, as pure functions |
+| `encode.ts` | One video into its files, with mediabunny |
+| `audio.ts`, `loudness.ts` | The sound: cut to the sample, one loudness |
+| `jobs.ts` | The queue. It outlives the field |
+| `document.ts` | Uploads, and which document is written |
+| `schema.ts`, `input.tsx` | The type and its field |
+
+Two details matter to the player: a key frame lands on every still, and the sound lasts exactly as long as the video. AAC encoders add silence at the start, so it is measured and skipped.
+
+## Commits
+
+Conventional commits: `type(scope): what changed`, imperative, lowercase, no period. Types: feat, fix, refactor, docs, test, chore, ci.
+
+## Merging
+
+Every change goes through a pull request, and is merged once CI is green. No review is required: what must not break has a test.
+
+## Releases
+
+Maintainers only. Versions follow [Semantic Versioning](https://semver.org). While in `0.x`, breaking changes bump the minor.
+
+1. Move the `Unreleased` notes of `CHANGELOG.md` under the new version.
+2. `npm version patch|minor|major -m "chore(release): v%s"`.
+3. `git push --follow-tags`. The `Publish` workflow tests, publishes to npm and creates the GitHub release.

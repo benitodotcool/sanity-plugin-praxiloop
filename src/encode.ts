@@ -1,0 +1,192 @@
+import type {Input} from 'mediabunny'
+
+import {encodeAudio, renderAudio} from './audio.ts'
+import {bufferOf, mp4Output} from './mp4.ts'
+import type {Mediabunny} from './mp4.ts'
+import {cropOf, keyFrameIntervalOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
+import type {Crop, Size, VideoLoopSettings} from './settings.ts'
+
+const POSTER_QUALITY = 0.62
+
+export interface EncodedVideo {
+  /** Seconds. */
+  duration: number
+  /** Of the widest rendition. */
+  width: number
+  height: number
+  /** Silent MP4s, narrowest first. */
+  renditions: {width: number; height: number; blob: Blob}[]
+  posters: {time: number; blob: Blob}[]
+  /** As long as the video. Null when the source has no sound. */
+  audio: Blob | null
+  source: {filename: string; width: number; height: number; size: number}
+  /** Encoded without tone mapping: its colours may look flat. */
+  hdr: boolean
+}
+
+export interface EncodeOptions {
+  /** From 0 to 1. */
+  onProgress?: (progress: number) => void
+  signal?: AbortSignal
+}
+
+async function encodeRendition(
+  mb: Mediabunny,
+  input: Input,
+  {crop, size, frameRate, keyFrameInterval, onProgress, signal}: {
+    crop: Crop
+    size: Size & {bitrate: number}
+    frameRate: number
+    keyFrameInterval: number
+    onProgress: (progress: number) => void
+    signal: AbortSignal
+  },
+): Promise<Blob> {
+  const {target, output} = mp4Output(mb)
+  const conversion = await mb.Conversion.init({
+    input,
+    output,
+    tracks: 'primary',
+    audio: {discard: true},
+    video: {
+      crop,
+      width: size.width,
+      height: size.height,
+      fit: 'fill',
+      allowTransformationMetadata: false,
+      frameRate,
+      codec: 'avc',
+      quality: new mb.Quality({bitrate: size.bitrate}),
+      keyFrameInterval,
+      forceTranscode: true,
+    },
+    // The tags of the source can carry the position of the phone.
+    tags: {},
+    showWarnings: false,
+  })
+  if (!conversion.isValid) {
+    const reasons = conversion.discardedTracks.map((track) => track.reason).join(', ')
+    throw new Error(`This browser cannot encode the video (${reasons})`)
+  }
+  conversion.onProgress = onProgress
+  const cancel = () => void conversion.cancel()
+  signal.addEventListener('abort', cancel, {once: true})
+  try {
+    await conversion.execute()
+  } catch (error) {
+    signal.throwIfAborted()
+    throw error
+  } finally {
+    signal.removeEventListener('abort', cancel)
+  }
+  return new Blob([bufferOf(target)], {type: 'video/mp4'})
+}
+
+function toWebp(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
+  const options = {type: 'image/webp', quality: POSTER_QUALITY}
+  if ('convertToBlob' in canvas) return canvas.convertToBlob(options)
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Could not export a poster'))),
+      options.type,
+      options.quality,
+    ),
+  )
+}
+
+/** Opens an MP4 made here. */
+async function reopen(mb: Mediabunny, video: Blob) {
+  const input = new mb.Input({source: new mb.BlobSource(video), formats: [mb.MP4]})
+  const track = await input.getPrimaryVideoTrack()
+  if (!track) throw new Error('The encoded video has no video track')
+  return {input, track}
+}
+
+async function durationOf(mb: Mediabunny, video: Blob) {
+  const {input, track} = await reopen(mb, video)
+  try {
+    return await track.computeDuration()
+  } finally {
+    input.dispose()
+  }
+}
+
+/** Taken from a rendition, not from the source, so a still and the frame of its video are the same. */
+async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
+  const {input, track} = await reopen(mb, video)
+  try {
+    const sink = new mb.CanvasSink(track)
+    const posters: EncodedVideo['posters'] = []
+    for (const time of times) {
+      // A hair past the key frame: a timestamp stored as 1.99999 still lands on the frame at 2 s.
+      const frame = await sink.getCanvas(time + 0.001)
+      if (!frame) throw new Error(`No frame at ${time} s`)
+      posters.push({time, blob: await toWebp(frame.canvas)})
+    }
+    return posters
+  } finally {
+    input.dispose()
+  }
+}
+
+/**
+ * Encodes a video in the browser: silent H.264 renditions, WebP posters, and the sound as AAC of the same length.
+ * Rejects once `signal` aborts.
+ */
+export async function encodeVideo(
+  file: File,
+  settings: VideoLoopSettings = {},
+  {onProgress = () => {}, signal = new AbortController().signal}: EncodeOptions = {},
+): Promise<EncodedVideo> {
+  const {renditions: asked, frameRate, posterTimes, aspectRatio, audio: sound} = resolveSettings(settings)
+  signal.throwIfAborted()
+  const mb = await import('mediabunny')
+  const input = new mb.Input({source: new mb.BlobSource(file), formats: mb.ALL_FORMATS})
+  try {
+    const track = await input.getPrimaryVideoTrack()
+    if (!track) throw new Error(`${file.name} holds no video`)
+    const source = {width: await track.getDisplayWidth(), height: await track.getDisplayHeight()}
+    const crop = cropOf(source, aspectRatio)
+    const sizes = renditionsOf(crop, asked)
+
+    // One progress for the whole job: 80% for the videos by their pixels, then the stills and the sound.
+    const pixels = sizes.reduce((sum, {width, height}) => sum + width * height, 0)
+    let done = 0
+    const renditions: EncodedVideo['renditions'] = []
+    for (const size of sizes) {
+      signal.throwIfAborted()
+      const share = (0.8 * size.width * size.height) / pixels
+      const blob = await encodeRendition(mb, input, {
+        ...{crop, size, frameRate, signal},
+        keyFrameInterval: keyFrameIntervalOf(posterTimes),
+        onProgress: (progress) => onProgress(done + share * progress),
+      })
+      renditions.push({width: size.width, height: size.height, blob})
+      done += share
+    }
+
+    signal.throwIfAborted()
+    const widest = renditions.at(-1)!
+    const duration = await durationOf(mb, widest.blob)
+    const still = renditions.at(-2) ?? widest
+    const posters = await grabPosters(mb, still.blob, posterTimesOf(posterTimes, duration, frameRate))
+    onProgress(0.85)
+
+    signal.throwIfAborted()
+    const rendered = sound && (await renderAudio(mb, input, {duration, loudness: sound.loudness, signal}))
+    signal.throwIfAborted()
+    const audio = rendered && (await encodeAudio(mb, rendered, sound.bitrate))
+    signal.throwIfAborted()
+    onProgress(1)
+
+    return {
+      ...{duration, renditions, posters, audio},
+      width: widest.width,
+      height: widest.height,
+      source: {filename: file.name, ...source, size: file.size},
+      hdr: await track.hasHighDynamicRange(),
+    }
+  } finally {
+    input.dispose()
+  }
+}
