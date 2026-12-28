@@ -6,7 +6,8 @@ import type {Mediabunny} from './mp4.ts'
 import {cropOf, keyFrameIntervalOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
 import type {Crop, Size, VideoLoopSettings} from './settings.ts'
 
-const POSTER_QUALITY = 0.62
+const WEBP_QUALITY = 0.62
+const JPEG_QUALITY = 0.8
 
 export interface EncodedVideo {
   /** Seconds. */
@@ -82,16 +83,21 @@ async function encodeRendition(
   return new Blob([bufferOf(target)], {type: 'video/mp4'})
 }
 
-function toWebp(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
-  const options = {type: 'image/webp', quality: POSTER_QUALITY}
-  if ('convertToBlob' in canvas) return canvas.convertToBlob(options)
+function exportCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, type: string, quality: number): Promise<Blob> {
+  if ('convertToBlob' in canvas) return canvas.convertToBlob({type, quality})
   return new Promise((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error('Could not export a poster'))),
-      options.type,
-      options.quality,
+      type,
+      quality,
     ),
   )
+}
+
+/** WebP, or JPEG in Safari, which cannot write WebP and gives a heavy PNG instead. */
+async function toStill(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  const still = await exportCanvas(canvas, 'image/webp', WEBP_QUALITY)
+  return still.type === 'image/webp' ? still : exportCanvas(canvas, 'image/jpeg', JPEG_QUALITY)
 }
 
 /** Opens an MP4 made here. */
@@ -121,7 +127,7 @@ async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
       // A hair past the key frame: a timestamp stored as 1.99999 still lands on the frame at 2 s.
       const frame = await sink.getCanvas(time + 0.001)
       if (!frame) throw new Error(`No frame at ${time} s`)
-      posters.push({time, blob: await toWebp(frame.canvas)})
+      posters.push({time, blob: await toStill(frame.canvas)})
     }
     return posters
   } finally {
@@ -130,7 +136,7 @@ async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
 }
 
 /**
- * Encodes a video in the browser: silent H.264 renditions, WebP posters, and the sound as AAC of the same length.
+ * Encodes a video in the browser: silent H.264 renditions, stills in WebP (JPEG in Safari), and the sound as AAC of the same length.
  * Rejects once `signal` aborts.
  */
 export async function encodeVideo(
