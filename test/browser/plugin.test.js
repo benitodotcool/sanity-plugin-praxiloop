@@ -4,6 +4,7 @@ import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import {basename, extname, join} from 'node:path'
 import {after, afterEach, before, test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import * as playwright from 'playwright'
 
@@ -11,7 +12,7 @@ import * as playwright from 'playwright'
 const engine = process.env.BROWSER ?? 'chromium'
 // Safari cannot write WebP.
 const still = engine === 'webkit' ? 'jpeg' : 'webp'
-const HERE = new URL('.', import.meta.url).pathname
+const HERE = fileURLToPath(new URL('.', import.meta.url))
 const SOURCE = join(HERE, 'fixtures/source.mp4')
 const TYPES = {'.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
 
