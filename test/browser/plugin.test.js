@@ -9,6 +9,8 @@ import * as playwright from 'playwright'
 
 // BROWSER=webkit runs the same tests on the engine of Safari.
 const engine = process.env.BROWSER ?? 'chromium'
+// Safari cannot write WebP.
+const still = engine === 'webkit' ? 'jpeg' : 'webp'
 const HERE = new URL('.', import.meta.url).pathname
 const SOURCE = join(HERE, 'fixtures/source.mp4')
 const TYPES = {'.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
@@ -67,7 +69,7 @@ test('encodes the renditions, the stills and the sound of a video', async () => 
     assert.ok([0, 2].every((time) => keys.some((key) => Math.abs(key - time) < 0.001)), `key frames at ${keys}`)
     assert.ok(!tags.includes('48.85'), 'the position is gone')
   }
-  assert.deepEqual(posters.map(({time, type, width}) => [time, type, width]), [[0, 'image/webp', 160], [2, 'image/webp', 160]])
+  assert.deepEqual(posters.map(({time, type, width}) => [time, type, width]), [[0, `image/${still}`, 160], [2, `image/${still}`, 160]])
   // The source's sound is a second short: it is padded.
   assert.equal(audio.codec, 'aac')
   assert.ok(Math.abs(audio.duration - rest.duration) < 0.001, `${audio.duration} s of sound`)
@@ -95,8 +97,8 @@ test('the field encodes, uploads, and writes to the version the editor is in', a
   assert.equal(video.source.filename, 'source.mp4')
   assert.deepEqual(await page.evaluate(() => uploads.map(({filename}) => filename)), [
     'source-160.mp4',
-    'source-poster-0.webp',
-    'source-poster-2.webp',
+    `source-poster-0.${still}`,
+    `source-poster-2.${still}`,
   ])
   await page.evaluate((next) => show(next), video)
   await page.getByText('3.0 s, no sound').waitFor()

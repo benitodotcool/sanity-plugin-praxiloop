@@ -36,7 +36,7 @@ The field takes a dropped or selected video, shows its progress, and can be canc
 | File | Default |
 | --- | --- |
 | Silent MP4s (H.264) | 360, 540 and 720 wide |
-| Stills (WebP), taken from the video | At 0, 2 and 4 seconds |
+| Stills (WebP, or JPEG when encoded in Safari), taken from the video | At 0, 2 and 4 seconds |
 | The sound (AAC), as long as the video | Brought to -16 LUFS. None when the video is silent |
 
 The original is not uploaded. Its metadata, the position of the phone included, is left out. Everything is written to the draft, or to the version of the release the editor is in.
