@@ -10,8 +10,8 @@ import * as playwright from 'playwright'
 // BROWSER=webkit runs the same tests on the engine of Safari.
 const engine = process.env.BROWSER ?? 'chromium'
 const HERE = new URL('.', import.meta.url).pathname
-const SOURCE = join(HERE, 'fixtures/source.webm')
-const TYPES = {'.js': 'text/javascript', '.webm': 'video/webm', '.wasm': 'application/wasm'}
+const SOURCE = join(HERE, 'fixtures/source.mp4')
+const TYPES = {'.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
 
 let folder, server, browser, page
 const errors = []
@@ -35,7 +35,7 @@ before(async () => {
     }
     const name = basename(request.url)
     response.setHeader('content-type', TYPES[extname(name)] ?? 'application/octet-stream')
-    response.end(await readFile(name === 'source.webm' ? SOURCE : join(folder, name)).catch(() => ''))
+    response.end(await readFile(name === 'source.mp4' ? SOURCE : join(folder, name)).catch(() => ''))
   })
   await new Promise((resolve) => server.listen(0, resolve))
   browser = await playwright[engine].launch()
@@ -82,7 +82,7 @@ test('stops when it is cancelled', async () => {
 
 test('the field encodes, uploads, and writes to the version the editor is in', async () => {
   await page.setInputFiles('input[type=file]', SOURCE)
-  await page.getByText(/source\.webm: \d+%/).waitFor()
+  await page.getByText(/source\.mp4: \d+%/).waitFor()
   await page.waitForFunction(() => writes.length === 1, null, {timeout: 60_000})
   const [{id, value}] = await page.evaluate(() => writes)
   assert.equal(id, 'versions.rSummer.abc')
@@ -92,7 +92,7 @@ test('the field encodes, uploads, and writes to the version the editor is in', a
   assert.deepEqual(video.renditions.map(({_key, width, height}) => [_key, width, height]), [['w160', 160, 90]])
   assert.deepEqual(video.posters.map(({_key, time}) => [_key, time]), [['t0', 0], ['t2', 2]])
   assert.equal(video.audio, undefined)
-  assert.equal(video.source.filename, 'source.webm')
+  assert.equal(video.source.filename, 'source.mp4')
   assert.deepEqual(await page.evaluate(() => uploads.map(({filename}) => filename)), [
     'source-160.mp4',
     'source-poster-0.webp',
