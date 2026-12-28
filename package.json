@@ -1,5 +1,5 @@
 {
-  "name": "sanity-plugin-praxiloop",
+  "name": "sanity-plugin-praxi",
   "version": "0.0.0",
   "description": "Fast video loops, straight from Sanity. Videos are compressed in the browser and stored as light files in your assets. No streaming service.",
   "keywords": [
@@ -12,11 +12,11 @@
     "upload",
     "autoplay"
   ],
-  "homepage": "https://github.com/brun-network/sanity-plugin-praxiloop#readme",
-  "bugs": "https://github.com/brun-network/sanity-plugin-praxiloop/issues",
+  "homepage": "https://github.com/brun-network/sanity-plugin-praxi#readme",
+  "bugs": "https://github.com/brun-network/sanity-plugin-praxi/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brun-network/sanity-plugin-praxiloop.git"
+    "url": "git+https://github.com/brun-network/sanity-plugin-praxi.git"
   },
   "license": "MIT",
   "author": "Brun Network® (https://brun.network)",
