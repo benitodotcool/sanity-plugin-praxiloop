@@ -1,4 +1,4 @@
-import {PraxiVideo} from 'praxi/react'
+import {PraxiVideo} from '@brun-network/praxi/react'
 
 import {getFilms} from '../../videos.js'
 

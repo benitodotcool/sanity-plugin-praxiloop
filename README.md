@@ -9,14 +9,14 @@ Drop a video in the Studio: your browser splits it into light files, in as many 
 ## Install
 
 ```sh
-npm install sanity-plugin-praxi
+npm install @brun-network/sanity-plugin-praxi
 ```
 
 Sanity Studio 6.28 or later, version 7 included.
 
 ```ts
 // sanity.config.ts
-import {praxiInput} from 'sanity-plugin-praxi'
+import {praxiInput} from '@brun-network/sanity-plugin-praxi'
 
 export default defineConfig({
   // ...
@@ -104,7 +104,7 @@ video{
 ### With praxi
 
 ```ts
-import {CLIP, sanityPoster} from 'praxi/sanity'
+import {CLIP, sanityPoster} from '@brun-network/praxi/sanity'
 
 const QUERY = defineQuery(`*[_type == 'page'][0]{'clip': video{${CLIP}}}`)
 ```
@@ -124,7 +124,7 @@ One MP4 with its sound, and one still for `poster`.
 The two halves of the field work alone:
 
 ```ts
-import {encodeVideo, uploadVideo} from 'sanity-plugin-praxi'
+import {encodeVideo, uploadVideo} from '@brun-network/sanity-plugin-praxi'
 
 const encoded = await encodeVideo(file, settings, {onProgress, signal})
 const value = await uploadVideo(client, encoded, {original: file, onProgress, signal})

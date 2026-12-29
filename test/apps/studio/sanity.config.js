@@ -1,6 +1,6 @@
 import {defineConfig, defineField, defineType} from 'sanity'
 import {structureTool} from 'sanity/structure'
-import {praxiInput} from 'sanity-plugin-praxi'
+import {praxiInput} from '@brun-network/sanity-plugin-praxi'
 
 const film = defineType({
   name: 'film',

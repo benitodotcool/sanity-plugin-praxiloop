@@ -1,5 +1,5 @@
 export default defineNuxtConfig({
-  modules: ['praxi/nuxt'],
+  modules: ['@brun-network/praxi/nuxt'],
   praxi: {controls: true},
   runtimeConfig: {
     public: {

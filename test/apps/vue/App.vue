@@ -1,5 +1,5 @@
 <script setup>
-import {PraxiVideo} from 'praxi/vue'
+import {PraxiVideo} from '@brun-network/praxi/vue'
 
 import {films} from '../videos.vite.js'
 </script>
