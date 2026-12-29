@@ -15,7 +15,7 @@ const source = async (name = 'source.mp4') => {
   const blob = await (await fetch(`/${name}`)).blob()
   return new File([blob], name, {type: blob.type})
 }
-const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4, mb.QTFF]})
+const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4]})
 
 async function describeVideo({width, height, blob}) {
   const input = open(blob)
@@ -121,10 +121,9 @@ function tone(data) {
   return {light: light / (data.length / 4), colour: colour / (data.length / 4)}
 }
 
-/** The tones the browser shows for a video, and for its encoded version. Null when it cannot decode the video. */
+/** The tones the browser shows for a video, and for its encoded version. */
 window.tones = async (name) => {
   const file = await source(name)
-  if (!(await (await open(file).getPrimaryVideoTrack()).canDecode())) return null
   const before = tone(await drawn(file))
   const {hdr, renditions} = await encodeVideo(file, {renditions: ['source'], quality: 'high', audio: false})
   return {hdr, before, after: tone(await drawn(renditions[0].blob))}

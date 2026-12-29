@@ -12,6 +12,7 @@ const TYPES = {'.css': 'text/css', '.js': 'text/javascript', '.mov': 'video/quic
 
 const FIXTURES = join(HERE, 'fixtures')
 export const SOURCE = join(FIXTURES, 'source.mp4')
+export const HDR = join(FIXTURES, 'hdr.mov')
 
 /** Opens the page of app.js, which holds the field and the encoder. It serves `video` as /source.mp4. */
 export async function openPage(engine, {video = SOURCE, channel} = {}) {
