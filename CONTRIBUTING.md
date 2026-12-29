@@ -18,6 +18,8 @@ To try the plugin in a Studio, and its videos in HTML, React, Vue, Next.js and N
 
 `BROWSER=webkit npm run test:browser` runs them on the engine of Safari.
 
+To see what the plugin makes of a video of yours, `node test/browser/try.js film.mov` encodes it and writes the files and a report in `try/`. With `CHANNEL=chrome` it opens the Chrome of your computer, which reads the HEVC of an iPhone.
+
 ## Where things are
 
 | File | Role |

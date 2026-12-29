@@ -7,11 +7,14 @@ import * as mb from 'mediabunny'
 import {createElement as h} from 'react'
 import {createRoot} from 'react-dom/client'
 
-import {encodeVideo} from '../../dist/encode.js'
+import {encodeVideo, readVideo} from '../../dist/encode.js'
 import {createInput} from '../../dist/input.js'
 import {uploads, writes} from './fake-sanity.js'
 
-const source = async () => new File([await (await fetch('/source.mp4')).blob()], 'source.mp4', {type: 'video/mp4'})
+const source = async (name = 'source.mp4') => {
+  const blob = await (await fetch(`/${name}`)).blob()
+  return new File([blob], name, {type: blob.type})
+}
 const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4]})
 
 async function describeVideo({width, height, blob}) {
@@ -35,15 +38,21 @@ async function describeVideo({width, height, blob}) {
 
 async function describeSound(blob) {
   const track = await open(blob).getPrimaryAudioTrack()
-  // As the player reads it: the start of the tone tells whether the encoder's silence was skipped.
+  // As the player reads it: the start and the end of the tone tell whether it is in time with the picture.
   const buffer = await new OfflineAudioContext(1, 1, 48_000).decodeAudioData(await blob.arrayBuffer())
-  const first = buffer.getChannelData(0).findIndex((value) => Math.abs(value) > 0.02)
-  return {codec: track.codec, duration: await track.computeDuration(), clickAt: first / buffer.sampleRate}
+  const loud = (value) => Math.abs(value) > 0.02
+  const data = buffer.getChannelData(0)
+  const [first, last] = [data.findIndex(loud), data.findLastIndex(loud)]
+  return {
+    codec: track.codec,
+    duration: await track.computeDuration(),
+    ...{clickAt: first / buffer.sampleRate, endsAt: last / buffer.sampleRate},
+  }
 }
 
-window.encode = async (settings) => {
+window.encode = async (settings, name) => {
   const progress = []
-  const video = await encodeVideo(await source(), settings, {onProgress: (value) => progress.push(value)})
+  const video = await encodeVideo(await source(name), settings, {onProgress: (value) => progress.push(value)})
   return {
     progress,
     video: {
@@ -54,6 +63,32 @@ window.encode = async (settings) => {
       ),
       audio: video.audio && (await describeSound(video.audio)),
     },
+  }
+}
+
+function save(blob, name) {
+  const link = Object.assign(document.createElement('a'), {href: URL.createObjectURL(blob), download: name})
+  link.click()
+}
+
+/** For try.js: encodes the video, saves the files, and describes them. */
+window.tryVideo = async (settings) => {
+  const file = await source()
+  const video = await encodeVideo(file, settings)
+  for (const {width, blob} of video.renditions) save(blob, `${width}.mp4`)
+  for (const {time, blob} of video.posters) save(blob, `still-${time}.${blob.type.split('/')[1]}`)
+  if (video.audio) save(video.audio, 'sound.m4a')
+  return {
+    source: {...(await readVideo(file)), size: file.size, hdr: video.hdr},
+    duration: video.duration,
+    renditions: await Promise.all(
+      video.renditions.map(async (rendition) => {
+        const {width, height, frames, duration} = await describeVideo(rendition)
+        return {width, height, frames, duration, size: rendition.blob.size}
+      }),
+    ),
+    stills: video.posters.map(({time, blob}) => ({time, size: blob.size})),
+    sound: video.audio && {...(await describeSound(video.audio)), size: video.audio.size},
   }
 }
 

@@ -11,3 +11,4 @@ dist/
 .sanity/
 # Written by next dev.
 test/apps/next/AGENTS.md
+try/
