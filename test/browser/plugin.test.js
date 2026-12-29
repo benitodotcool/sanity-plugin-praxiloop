@@ -14,7 +14,7 @@ const engine = process.env.BROWSER ?? 'chromium'
 const still = engine === 'webkit' ? 'jpeg' : 'webp'
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const SOURCE = join(HERE, 'fixtures/source.mp4')
-const TYPES = {'.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
+const TYPES = {'.css': 'text/css', '.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
 
 let folder, server, browser, page
 const errors = []
@@ -34,7 +34,7 @@ before(async () => {
   server = createServer(async (request, response) => {
     if (request.url === '/') {
       response.setHeader('content-type', 'text/html')
-      return response.end('<!doctype html><main></main><script type="module" src="/app.js"></script>')
+      return response.end('<!doctype html><link rel="stylesheet" href="/app.css"><main></main><script type="module" src="/app.js"></script>')
     }
     const name = basename(request.url)
     response.setHeader('content-type', TYPES[extname(name)] ?? 'application/octet-stream')
@@ -95,29 +95,56 @@ test('keeps the frames of the source, embeds the sound and makes no still, when 
   assert.ok(Math.abs(sound.clickAt) < 0.002, `the sound starts ${sound.clickAt} s late`)
 })
 
+test('keeps a version under the heaviest weight', async () => {
+  const [free] = await page.evaluate(() => encodedSizes({renditions: ['source'], audio: false}))
+  assert.ok(free > 120_000, `${free} bytes without a limit`)
+  const sizes = await page.evaluate(() => encodedSizes({renditions: ['source'], maxRenditionSize: 120_000, audio: false}))
+  assert.equal(sizes.length, 1)
+  assert.ok(sizes[0] <= 120_000, `${sizes[0]} bytes`)
+})
+
 test('stops when it is cancelled', async () => {
   assert.equal(await page.evaluate(() => cancelEncode()), 'AbortError')
 })
 
 test('the field encodes, uploads, and writes to the version the editor is in', async () => {
   await page.setInputFiles('input[type=file]', SOURCE)
+  // The field asks for one version of 160; the editor adds one of 200, and takes the stills down to one.
+  const dialog = page.getByRole('dialog')
+  await dialog.getByPlaceholder('Another width').fill('200')
+  await dialog.getByRole('button', {name: 'Add'}).click()
+  await dialog.getByLabel('Stills (seconds)').fill('0')
+  await dialog.getByText(/^200 × 112, about/).waitFor()
+  await dialog.getByRole('button', {name: 'Import', exact: true}).click()
   await page.getByText(/source\.mp4: \d+%/).waitFor()
   await page.waitForFunction(() => writes.length === 1, null, {timeout: 60_000})
   const [{id, value}] = await page.evaluate(() => writes)
   assert.equal(id, 'versions.rSummer.abc')
   const video = value['medias[_key=="a"].video']
-  assert.equal(video._type, 'praxiVideo')
-  // The field asks for one rendition, the plugin for no sound.
-  assert.deepEqual(video.renditions.map(({_key, width, height}) => [_key, width, height]), [['w160', 160, 90]])
-  assert.deepEqual(video.posters.map(({_key, time}) => [_key, time]), [['t0', 0], ['t2', 2]])
+  assert.equal(video._type, 'praxi.video')
+  assert.deepEqual(video.renditions.map(({_key, width, height}) => [_key, width, height]), [['w160', 160, 90], ['w200', 200, 112]])
+  assert.deepEqual(video.posters.map(({_key, time}) => [_key, time]), [['t0', 0]])
+  // The plugin asks for no sound.
   assert.equal(video.audio, undefined)
   assert.equal(video.source.filename, 'source.mp4')
   assert.deepEqual(await page.evaluate(() => uploads.map(({filename}) => filename)), [
     'source-160.mp4',
+    'source-200.mp4',
     `source-poster-0.${still}`,
-    `source-poster-2.${still}`,
   ])
   await page.evaluate((next) => show(next), video)
   await page.getByText('3.0 s, no sound').waitFor()
   await page.getByText('Replace').waitFor()
+})
+
+test('takes a video at once without choices, and refuses one over the limits', async () => {
+  await page.evaluate(() => show(undefined, {editorChoices: false, maxDuration: 1}))
+  await page.setInputFiles('input[type=file]', SOURCE)
+  await page.getByText('It lasts 3 s. The limit is 1 s.').waitFor()
+  assert.equal(await page.evaluate(() => writes.length), 1)
+
+  await page.evaluate(() => show(undefined, {editorChoices: false}))
+  await page.setInputFiles('input[type=file]', SOURCE)
+  await page.waitForFunction(() => writes.length === 2, null, {timeout: 60_000})
+  assert.equal(await page.getByRole('dialog').count(), 0)
 })

@@ -20,7 +20,8 @@ npm run check          # everything, plus the package lint
 
 | File | Role |
 | --- | --- |
-| `settings.ts` | Defaults, crop and sizes, as pure functions |
+| `settings.ts` | Defaults, crop, sizes and limits, as pure functions |
+| `dialog.tsx`, `draft.ts` | What the editor chooses for each video |
 | `encode.ts` | One video into its files, with mediabunny |
 | `audio.ts`, `loudness.ts` | The sound: cut to the sample, one loudness |
 | `jobs.ts` | The queue. It outlives the field |

@@ -3,8 +3,8 @@ import type {Input} from 'mediabunny'
 import {encodeAudio, renderAudio} from './audio.ts'
 import {addSound, bufferOf, mp4Output} from './mp4.ts'
 import type {Mediabunny} from './mp4.ts'
-import {cropOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
-import type {Crop, Size, PraxiSettings} from './settings.ts'
+import {cropOf, pictureBudget, posterTimesOf, renditionsOf, resolveSettings, weight} from './settings.ts'
+import type {Crop, PraxiSettings, Size, Source} from './settings.ts'
 
 const WEBP_QUALITY = 0.62
 const JPEG_QUALITY = 0.8
@@ -30,6 +30,24 @@ export interface EncodeOptions {
   /** From 0 to 1. */
   onProgress?: (progress: number) => void
   signal?: AbortSignal
+}
+
+/** The size and length of a video, without decoding it. */
+export async function readVideo(file: File): Promise<Source> {
+  const mb = await import('mediabunny')
+  const input = new mb.Input({source: new mb.BlobSource(file), formats: mb.ALL_FORMATS})
+  try {
+    return (await sourceOf(input, file.name)).source
+  } finally {
+    input.dispose()
+  }
+}
+
+async function sourceOf(input: Input, name: string) {
+  const track = await input.getPrimaryVideoTrack()
+  if (!track) throw new Error(`${name} holds no video`)
+  const [width, height] = [await track.getDisplayWidth(), await track.getDisplayHeight()]
+  return {track, source: {width, height, duration: await track.computeDuration()}}
 }
 
 async function encodeRendition(
@@ -82,6 +100,22 @@ async function encodeRendition(
     signal.removeEventListener('abort', cancel)
   }
   return new Blob([bufferOf(target)], {type: 'video/mp4'})
+}
+
+/** Encodes again, lower, a version that came out over the budget. */
+async function encodeWithin(
+  budget: number,
+  mb: Mediabunny,
+  input: Input,
+  options: Parameters<typeof encodeRendition>[2],
+): Promise<Blob> {
+  let {bitrate} = options.size
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const blob = await encodeRendition(mb, input, {...options, size: {...options.size, bitrate}})
+    if (blob.size <= budget) return blob
+    bitrate = Math.max(1000, Math.round((bitrate * budget * 0.9) / blob.size))
+  }
+  throw new Error(`The ${options.size.width} wide version does not fit in ${weight(Math.max(0, budget))}`)
 }
 
 function exportCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, type: string, quality: number): Promise<Blob> {
@@ -143,19 +177,21 @@ async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
 export async function encodeVideo(
   file: File,
   settings: PraxiSettings = {},
-  {onProgress = () => {}, signal = new AbortController().signal}: EncodeOptions = {},
+  {onProgress: report = () => {}, signal = new AbortController().signal}: EncodeOptions = {},
 ): Promise<EncodedVideo> {
   const resolved = resolveSettings(settings)
-  const {renditions: asked, frameRate, keyFrameInterval, posterTimes, aspectRatio, audio: sound} = resolved
+  const {frameRate, keyFrameInterval, posterTimes, aspectRatio, audio: sound} = resolved
+  // A version encoded twice does not take the progress back.
+  let reached = 0
+  const onProgress = (progress: number) => report((reached = Math.max(reached, progress)))
   signal.throwIfAborted()
   const mb = await import('mediabunny')
   const input = new mb.Input({source: new mb.BlobSource(file), formats: mb.ALL_FORMATS})
   try {
-    const track = await input.getPrimaryVideoTrack()
-    if (!track) throw new Error(`${file.name} holds no video`)
-    const source = {width: await track.getDisplayWidth(), height: await track.getDisplayHeight()}
+    const {track, source} = await sourceOf(input, file.name)
     const crop = cropOf(source, aspectRatio)
-    const sizes = renditionsOf(crop, asked)
+    const sizes = renditionsOf(crop, resolved, source.duration)
+    const budget = pictureBudget(resolved, source.duration)
 
     // One progress for the whole job: 80% for the videos by their pixels, then the stills and the sound.
     const pixels = sizes.reduce((sum, {width, height}) => sum + width * height, 0)
@@ -164,7 +200,7 @@ export async function encodeVideo(
     for (const size of sizes) {
       signal.throwIfAborted()
       const share = (0.8 * size.width * size.height) / pixels
-      const blob = await encodeRendition(mb, input, {
+      const blob = await encodeWithin(budget, mb, input, {
         ...{crop, size, frameRate, keyFrameInterval, signal},
         onProgress: (progress) => onProgress(done + share * progress),
       })
@@ -195,7 +231,7 @@ export async function encodeVideo(
       hasSound: Boolean(audio),
       width: widest.width,
       height: widest.height,
-      source: {filename: file.name, ...source, size: file.size},
+      source: {filename: file.name, width: source.width, height: source.height, size: file.size},
       hdr: await track.hasHighDynamicRange(),
     }
   } finally {

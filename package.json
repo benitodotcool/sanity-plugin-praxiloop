@@ -1,7 +1,7 @@
 {
   "name": "sanity-plugin-praxi",
   "version": "0.0.0",
-  "description": "Split a video into light files, right in Sanity Studio: several sizes, stills and sound, stored in your assets. For praxi or any player.",
+  "description": "Video in Sanity, without streaming. Splits a video into light files in the Studio, in as many sizes as you want, stored in your assets.",
   "keywords": [
     "sanity",
     "sanity-plugin",

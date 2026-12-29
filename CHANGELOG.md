@@ -6,6 +6,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- `praxi`: the plugin, with its settings.
-- `praxiVideo`: a field that encodes a video in the browser, uploads its files, and writes to the draft or to the open release.
+- `praxiInput`: the plugin, with its settings.
+- `praxi.video`: a field that splits a video in the browser, as set in the config or by the editor for each video, uploads its files, and writes to the draft or to the open release.
 - `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.
