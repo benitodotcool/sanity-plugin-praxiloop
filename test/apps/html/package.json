@@ -1,1 +1,1 @@
-{"name":"test-html","private":true,"type":"module","dependencies":{"@brun-network/praxi":"github:brun-network/praxi","vite":"^8.4.6"}}
+{"name":"test-html","private":true,"type":"module","dependencies":{"@brun-network/praxi":"^0.1.0","vite":"^8.4.6"}}
