@@ -111,7 +111,7 @@ async function encodeWithin(
 ): Promise<Blob> {
   let {bitrate} = options.size
   const sizes: number[] = []
-  // The encoder of Safari goes well over a low bitrate: each attempt asks for less than the last one missed by.
+  // Encoders go over a low bitrate, that of Safari the most: each attempt asks for less than the last one missed by.
   for (const margin of [0.9, 0.75, 0.6, 0.45, 0.3]) {
     const blob = await encodeRendition(mb, input, {...options, size: {...options.size, bitrate}})
     if (blob.size <= budget) return blob
