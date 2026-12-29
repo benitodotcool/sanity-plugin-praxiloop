@@ -89,7 +89,7 @@ function ratioOf(value: string) {
   const [, width, height] = /^(\d+(?:\.\d+)?)[:/](\d+(?:\.\d+)?)$/.exec(value) ?? []
   const ratio = Number(width) / Number(height)
   if (!Number.isFinite(ratio) || ratio <= 0)
-    throw new Error(`sanity-plugin-praxi: aspectRatio "${value}" is not like "4:5"`)
+    throw new Error(`@brun-network/sanity-plugin-praxi: aspectRatio "${value}" is not like "4:5"`)
   return ratio
 }
 
@@ -104,14 +104,14 @@ export function mergeSettings<T extends PraxiSettings>(...layers: (T | undefined
 
 export function resolveSettings(merged: PraxiSettings): Settings {
   const {renditions = DEFAULTS.renditions, posterTimes = DEFAULTS.posterTimes, aspectRatio, audio} = merged
-  if (!renditions.length) throw new Error('sanity-plugin-praxi: renditions is empty')
+  if (!renditions.length) throw new Error('@brun-network/sanity-plugin-praxi: renditions is empty')
   const versions = renditions.map((entry) => {
     if (entry === 'source') return {width: Infinity}
     return typeof entry === 'number' ? {width: entry} : entry
   })
-  if (!versions.every(({width}) => width > 0)) throw new Error('sanity-plugin-praxi: a rendition has no width')
+  if (!versions.every(({width}) => width > 0)) throw new Error('@brun-network/sanity-plugin-praxi: a rendition has no width')
   const {frameRate = DEFAULTS.frameRate, keyFrameInterval = keyFrameIntervalOf(posterTimes)} = merged
-  if (!(keyFrameInterval > 0)) throw new Error('sanity-plugin-praxi: keyFrameInterval is not above 0')
+  if (!(keyFrameInterval > 0)) throw new Error('@brun-network/sanity-plugin-praxi: keyFrameInterval is not above 0')
   return {
     renditions: versions.sort((a, b) => a.width - b.width),
     quality: merged.quality ?? DEFAULTS.quality,

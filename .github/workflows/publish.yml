@@ -22,7 +22,7 @@ jobs:
       - run: npm run check
       # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
       # The first version is published by hand: npm takes a trusted publisher only for a package that exists.
-      - run: npm view "sanity-plugin-praxi@${GITHUB_REF_NAME#v}" version || npm publish --access public
+      - run: npm view "@brun-network/sanity-plugin-praxi@${GITHUB_REF_NAME#v}" version || npm publish --access public
       - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,4 +1,4 @@
-import {PraxiProvider, PraxiVideo} from 'praxi/react'
+import {PraxiProvider, PraxiVideo} from '@brun-network/praxi/react'
 import {StrictMode} from 'react'
 import {createRoot} from 'react-dom/client'
 
