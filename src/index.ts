@@ -5,7 +5,7 @@ import type {PraxiInputConfig} from './settings.ts'
 
 /** Adds the `praxi.video` type: drop a video, it is split into light files in the browser and stored in your assets. */
 export const praxiInput = definePlugin<PraxiInputConfig | void>((config) => ({
-  name: 'sanity-plugin-praxi',
+  name: '@brun-network/sanity-plugin-praxi',
   schema: {types: [praxiVideoType(config ?? {})]},
 }))
 
