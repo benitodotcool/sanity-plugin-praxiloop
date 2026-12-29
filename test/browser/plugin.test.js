@@ -66,6 +66,14 @@ test('turns a phone video upright, and keeps its sound in time', async () => {
   assert.ok(Math.abs(video.audio.endsAt - 1.5) < 0.005, `the sound ends at ${video.audio.endsAt} s`)
 })
 
+test('gives an HDR video the colours the browser shows for it', async (t) => {
+  const colours = await page.evaluate(() => colourGap('hdr.mov'))
+  if (!colours) return t.skip('this browser cannot decode HEVC')
+  t.diagnostic(JSON.stringify(colours))
+  assert.equal(colours.hdr, true)
+  assert.ok(colours.gap < 6, `${colours.gap} apart`)
+})
+
 test('keeps a version under the heaviest weight', async () => {
   const [free] = await page.evaluate(() => encodedSizes({renditions: ['source'], audio: false}))
   assert.ok(free > 200_000, `${free} bytes without a limit`)

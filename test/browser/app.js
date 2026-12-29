@@ -15,7 +15,7 @@ const source = async (name = 'source.mp4') => {
   const blob = await (await fetch(`/${name}`)).blob()
   return new File([blob], name, {type: blob.type})
 }
-const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4]})
+const open = (blob) => new mb.Input({source: new mb.BlobSource(blob), formats: [mb.MP4, mb.QTFF]})
 
 async function describeVideo({width, height, blob}) {
   const input = open(blob)
@@ -90,6 +90,26 @@ window.tryVideo = async (settings) => {
     stills: video.posters.map(({time, blob}) => ({time, size: blob.size})),
     sound: video.audio && {...(await describeSound(video.audio)), size: video.audio.size},
   }
+}
+
+async function drawn(blob) {
+  const video = Object.assign(document.createElement('video'), {src: URL.createObjectURL(blob), muted: true, playsInline: true})
+  await new Promise((resolve, reject) => Object.assign(video, {oncanplay: resolve, onerror: () => reject(video.error)}))
+  await new Promise((resolve) => Object.assign(video, {onseeked: resolve, currentTime: 0.5}))
+  await new Promise((resolve) => video.requestVideoFrameCallback(resolve))
+  const context = new OffscreenCanvas(16, 9).getContext('2d')
+  context.drawImage(video, 0, 0, 16, 9)
+  return context.getImageData(0, 0, 16, 9).data
+}
+
+/** How far the colours of the encoded video are from those the browser shows for the source, from 0 to 255. */
+window.colourGap = async (name) => {
+  const file = await source(name)
+  if (!(await (await open(file).getPrimaryVideoTrack()).canDecode())) return null
+  const {hdr, renditions} = await encodeVideo(file, {renditions: ['source'], quality: 'high', audio: false})
+  const [before, after] = [await drawn(file), await drawn(renditions[0].blob)]
+  const mean = (data) => data.reduce((sum, value) => sum + value, 0) / data.length
+  return {hdr, before: mean(before), after: mean(after), gap: mean(before.map((value, i) => Math.abs(value - after[i])))}
 }
 
 window.encodedSizes = async (settings) =>
