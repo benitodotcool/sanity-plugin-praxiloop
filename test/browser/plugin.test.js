@@ -56,6 +56,16 @@ test('keeps the frames of the source, embeds the sound and makes no still, when 
   assert.ok(Math.abs(sound.clickAt) < 0.002, `the sound starts ${sound.clickAt} s late`)
 })
 
+// As a phone films: turned by its metadata, at an uneven frame rate, with a first sound track Chrome cannot read.
+test('turns a phone video upright, and keeps its sound in time', async () => {
+  const {video} = await page.evaluate(() => encode({renditions: [90], audio: {loudness: false}}, 'phone.mov'))
+  const [{width, height, frames}] = video.renditions
+  assert.deepEqual([video.source.width, video.source.height, width, height], [180, 320, 90, 160])
+  assert.equal(frames, 60)
+  assert.ok(Math.abs(video.audio.clickAt - 0.5) < 0.005, `the sound starts at ${video.audio.clickAt} s`)
+  assert.ok(Math.abs(video.audio.endsAt - 1.5) < 0.005, `the sound ends at ${video.audio.endsAt} s`)
+})
+
 test('keeps a version under the heaviest weight', async () => {
   const [free] = await page.evaluate(() => encodedSizes({renditions: ['source'], audio: false}))
   assert.ok(free > 200_000, `${free} bytes without a limit`)

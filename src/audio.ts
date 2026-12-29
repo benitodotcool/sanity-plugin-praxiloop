@@ -16,15 +16,22 @@ async function ensureEncoder(mb: Mediabunny, numberOfChannels: number, bitrate: 
   await fallback
 }
 
+/** An iPhone can record a second track that browsers cannot read, for its spatial sound: any readable one will do. */
+async function readableTrack(input: Input) {
+  const primary = await input.getPrimaryAudioTrack()
+  if (!primary || (await primary.canDecode())) return primary
+  for (const track of await input.getAudioTracks()) if (await track.canDecode()) return track
+  throw new Error(`This browser cannot decode the sound (${primary.codec ?? 'unknown format'})`)
+}
+
 /** Decoded sound, resampled and cut or padded to exactly `duration` at 48 kHz, then brought to one loudness if asked. */
 export async function renderAudio(
   mb: Mediabunny,
   input: Input,
   {duration, loudness, signal}: {duration: number; loudness: number | false; signal: AbortSignal},
 ) {
-  const track = await input.getPrimaryAudioTrack()
+  const track = await readableTrack(input)
   if (!track) return null
-  if (!(await track.canDecode())) throw new Error(`This browser cannot decode the sound (${track.codec})`)
   const chunks: {buffer: AudioBuffer; skip: number}[] = []
   let length = 0
   let start = 0
