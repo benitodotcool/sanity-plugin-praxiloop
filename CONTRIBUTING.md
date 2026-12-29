@@ -57,3 +57,5 @@ Maintainers only. Versions follow [Semantic Versioning](https://semver.org). Whi
 1. Move the `Unreleased` notes of `CHANGELOG.md` under the new version.
 2. `npm version patch|minor|major -m "chore(release): v%s"`.
 3. `git push --follow-tags`. The `Publish` workflow tests, publishes to npm and creates the GitHub release.
+
+The first release is published by hand, since npm accepts a trusted publisher only for a package that exists: after step 2, `npm login`, then `npm publish --access public`, then step 3, where the workflow skips a version already on npm. Then add `brun-network/sanity-plugin-praxi` and `publish.yml` as trusted publisher, in the settings of the package on npmjs.com.
