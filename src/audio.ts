@@ -16,20 +16,29 @@ async function ensureEncoder(mb: Mediabunny, numberOfChannels: number, bitrate: 
   await fallback
 }
 
+/** An iPhone can record a second track that browsers cannot read, for its spatial sound: any readable one will do. */
+async function readableTrack(input: Input) {
+  const primary = await input.getPrimaryAudioTrack()
+  if (!primary || (await primary.canDecode())) return primary
+  for (const track of await input.getAudioTracks()) if (await track.canDecode()) return track
+  throw new Error(`This browser cannot decode the sound (${primary.codec ?? 'unknown format'})`)
+}
+
 /** Decoded sound, resampled and cut or padded to exactly `duration` at 48 kHz, then brought to one loudness if asked. */
 export async function renderAudio(
   mb: Mediabunny,
   input: Input,
   {duration, loudness, signal}: {duration: number; loudness: number | false; signal: AbortSignal},
 ) {
-  const track = await input.getPrimaryAudioTrack()
+  const track = await readableTrack(input)
   if (!track) return null
-  if (!(await track.canDecode())) throw new Error(`This browser cannot decode the sound (${track.codec})`)
   const chunks: {buffer: AudioBuffer; skip: number}[] = []
   let length = 0
+  let start = 0
   for await (const {buffer, timestamp} of new mb.AudioBufferSink(track).buffers()) {
     signal.throwIfAborted()
-    // Samples before 0 (encoder priming) are dropped; after that, samples are counted, never timed.
+    // Samples before 0 (encoder priming) are dropped. The first one is timed, the next are counted.
+    if (chunks.length === 0) start = Math.max(0, timestamp)
     const skip = Math.min(buffer.length, Math.max(0, Math.round(-timestamp * buffer.sampleRate)))
     chunks.push({buffer, skip})
     length += buffer.length - skip
@@ -50,7 +59,7 @@ export async function renderAudio(
   const node = context.createBufferSource()
   node.buffer = source
   node.connect(context.destination)
-  node.start(0)
+  node.start(start)
   const rendered = await context.startRendering()
   const data = Array.from({length: channels}, (_, c) => rendered.getChannelData(c))
   // A muted clip often keeps a silent track: no file for it.
@@ -71,16 +80,21 @@ async function encodeAac(mb: Mediabunny, audio: AudioBuffer, bitrate: number): P
   return new Blob([bufferOf(target)], {type: 'audio/mp4'})
 }
 
-async function decodeFirstChannel(mb: Mediabunny, encoded: Blob): Promise<Float32Array> {
+/** The samples of the first channel, and the position of the first one. */
+async function decodeFirstChannel(mb: Mediabunny, encoded: Blob): Promise<{data: Float32Array; start: number}> {
   const input = new mb.Input({source: new mb.BlobSource(encoded), formats: [mb.MP4]})
   try {
     const track = await input.getPrimaryAudioTrack()
     if (!track) throw new Error('The encoded sound has no audio track')
     const parts: Float32Array[] = []
-    for await (const {buffer} of new mb.AudioBufferSink(track).buffers()) parts.push(buffer.getChannelData(0).slice())
+    let start = 0
+    for await (const {buffer, timestamp} of new mb.AudioBufferSink(track).buffers()) {
+      if (parts.length === 0) start = Math.round(timestamp * SAMPLE_RATE)
+      parts.push(buffer.getChannelData(0).slice())
+    }
     const out = new Float32Array(parts.reduce((sum, part) => sum + part.length, 0))
     parts.reduce((offset, part) => (out.set(part, offset), offset + part.length), 0)
-    return out
+    return {data: out, start}
   } finally {
     input.dispose()
   }
@@ -88,7 +102,8 @@ async function decodeFirstChannel(mb: Mediabunny, encoded: Blob): Promise<Float3
 
 const primings = new Map<string, Promise<number>>()
 
-// AAC encoders prepend silence that MP4 hides behind an edit list; WebCodecs neither reports nor trims it.
+// AAC encoders prepend silence that MP4 hides behind an edit list. WebCodecs does not report it, while the WASM
+// encoder already times it before 0: only what the timestamps leave out counts.
 function encoderPriming(mb: Mediabunny, channels: number, bitrate: number) {
   const key = `${channels}:${bitrate}`
   const known = primings.get(key)
@@ -104,10 +119,10 @@ async function measurePriming(mb: Mediabunny, channels: number, bitrate: number)
   const at = 4096
   const click = new AudioBuffer({length: 3 * at, numberOfChannels: channels, sampleRate: SAMPLE_RATE})
   for (let c = 0; c < channels; c++) click.getChannelData(c)[at] = 0.5
-  const decoded = await decodeFirstChannel(mb, await encodeAac(mb, click, bitrate))
+  const {data, start} = await decodeFirstChannel(mb, await encodeAac(mb, click, bitrate))
   let peak = 0
-  for (let i = 1; i < decoded.length; i++) if (Math.abs(decoded[i]!) > Math.abs(decoded[peak]!)) peak = i
-  return Math.max(0, peak - at)
+  for (let i = 1; i < data.length; i++) if (Math.abs(data[i]!) > Math.abs(data[peak]!)) peak = i
+  return Math.max(0, start + peak - at)
 }
 
 /** Rewrites the packets behind an edit list that skips the priming and ends on `samples`, as ffmpeg does. */

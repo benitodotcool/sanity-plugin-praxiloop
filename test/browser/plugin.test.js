@@ -1,57 +1,17 @@
 import assert from 'node:assert/strict'
-import {mkdtemp, readFile, rm} from 'node:fs/promises'
-import {createServer} from 'node:http'
-import {tmpdir} from 'node:os'
-import {basename, extname, join} from 'node:path'
 import {after, afterEach, before, test} from 'node:test'
-import {fileURLToPath} from 'node:url'
-import {build} from 'esbuild'
-import * as playwright from 'playwright'
+
+import {openPage, SOURCE} from './page.js'
 
 // BROWSER=webkit runs the same tests on the engine of Safari.
 const engine = process.env.BROWSER ?? 'chromium'
 // Safari cannot write WebP.
 const still = engine === 'webkit' ? 'jpeg' : 'webp'
-const HERE = fileURLToPath(new URL('.', import.meta.url))
-const SOURCE = join(HERE, 'fixtures/source.mp4')
-const TYPES = {'.css': 'text/css', '.js': 'text/javascript', '.mp4': 'video/mp4', '.wasm': 'application/wasm'}
 
-let folder, server, browser, page
-const errors = []
+let page, errors, close
 
-before(async () => {
-  folder = await mkdtemp(join(tmpdir(), 'plugin-'))
-  await build({
-    entryPoints: [join(HERE, 'app.js')],
-    outdir: folder,
-    bundle: true,
-    splitting: true,
-    format: 'esm',
-    alias: {sanity: join(HERE, 'fake-sanity.js')},
-    define: {'process.env.NODE_ENV': '"development"'},
-    logLevel: 'error',
-  })
-  server = createServer(async (request, response) => {
-    if (request.url === '/') {
-      response.setHeader('content-type', 'text/html')
-      return response.end('<!doctype html><link rel="stylesheet" href="/app.css"><main></main><script type="module" src="/app.js"></script>')
-    }
-    const name = basename(request.url)
-    response.setHeader('content-type', TYPES[extname(name)] ?? 'application/octet-stream')
-    response.end(await readFile(name === 'source.mp4' ? SOURCE : join(folder, name)).catch(() => ''))
-  })
-  await new Promise((resolve) => server.listen(0, resolve))
-  browser = await playwright[engine].launch()
-  page = await browser.newPage()
-  page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto(`http://localhost:${server.address().port}`)
-  await page.waitForFunction(() => window.ready)
-})
-after(async () => {
-  await browser?.close()
-  server?.close()
-  await rm(folder, {recursive: true, force: true})
-})
+before(async () => ({page, errors, close} = await openPage(engine)))
+after(() => close?.())
 afterEach(() => assert.deepEqual(errors.splice(0), []))
 
 test('encodes the renditions, the stills and the sound of a video', async () => {
@@ -75,6 +35,7 @@ test('encodes the renditions, the stills and the sound of a video', async () => 
   assert.equal(audio.codec, 'aac')
   assert.ok(Math.abs(audio.duration - rest.duration) < 0.001, `${audio.duration} s of sound`)
   assert.ok(Math.abs(audio.clickAt) < 0.002, `the sound starts ${audio.clickAt} s late`)
+  assert.ok(Math.abs(audio.endsAt - 2) < 0.002, `the sound ends at ${audio.endsAt} s`)
   assert.equal(progress.at(-1), 1)
   assert.ok(progress.every((value, n) => n === 0 || value >= progress[n - 1]), 'the progress never goes back')
 })
@@ -93,6 +54,16 @@ test('keeps the frames of the source, embeds the sound and makes no still, when 
   assert.equal(sound.codec, 'aac')
   assert.ok(Math.abs(sound.duration - duration) < 0.05, `${sound.duration} s of sound for ${duration} s`)
   assert.ok(Math.abs(sound.clickAt) < 0.002, `the sound starts ${sound.clickAt} s late`)
+})
+
+// As a phone films: turned by its metadata, at an uneven frame rate, with a first sound track Chrome cannot read.
+test('turns a phone video upright, and keeps its sound in time', async () => {
+  const {video} = await page.evaluate(() => encode({renditions: [90], audio: {loudness: false}}, 'phone.mov'))
+  const [{width, height, frames}] = video.renditions
+  assert.deepEqual([video.source.width, video.source.height, width, height], [180, 320, 90, 160])
+  assert.equal(frames, 60)
+  assert.ok(Math.abs(video.audio.clickAt - 0.5) < 0.005, `the sound starts at ${video.audio.clickAt} s`)
+  assert.ok(Math.abs(video.audio.endsAt - 1.5) < 0.005, `the sound ends at ${video.audio.endsAt} s`)
 })
 
 test('keeps a version under the heaviest weight', async () => {
