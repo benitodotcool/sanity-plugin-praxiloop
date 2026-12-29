@@ -93,10 +93,18 @@ window.tryVideo = async (settings) => {
 }
 
 async function drawn(blob) {
-  const video = Object.assign(document.createElement('video'), {src: URL.createObjectURL(blob), muted: true, playsInline: true})
-  await new Promise((resolve, reject) => Object.assign(video, {oncanplay: resolve, onerror: () => reject(video.error)}))
-  await new Promise((resolve) => Object.assign(video, {onseeked: resolve, currentTime: 0.5}))
-  await new Promise((resolve) => video.requestVideoFrameCallback(resolve))
+  const video = Object.assign(document.createElement('video'), {muted: true, playsInline: true, preload: 'auto'})
+  const event = (name) =>
+    new Promise((resolve, reject) => {
+      video.addEventListener(name, resolve, {once: true})
+      setTimeout(() => reject(new Error(`No ${name} from the ${blob.type}: ${video.error?.message ?? video.readyState}`)), 15_000)
+    })
+  const ready = event('loadeddata')
+  video.src = URL.createObjectURL(blob)
+  await ready
+  const seeked = event('seeked')
+  video.currentTime = 0.5
+  await seeked
   const context = new OffscreenCanvas(16, 9).getContext('2d')
   context.drawImage(video, 0, 0, 16, 9)
   return context.getImageData(0, 0, 16, 9).data
@@ -106,8 +114,9 @@ async function drawn(blob) {
 window.colourGap = async (name) => {
   const file = await source(name)
   if (!(await (await open(file).getPrimaryVideoTrack()).canDecode())) return null
+  const before = await drawn(file)
   const {hdr, renditions} = await encodeVideo(file, {renditions: ['source'], quality: 'high', audio: false})
-  const [before, after] = [await drawn(file), await drawn(renditions[0].blob)]
+  const after = await drawn(renditions[0].blob)
   const mean = (data) => data.reduce((sum, value) => sum + value, 0) / data.length
   return {hdr, before: mean(before), after: mean(after), gap: mean(before.map((value, i) => Math.abs(value - after[i])))}
 }
