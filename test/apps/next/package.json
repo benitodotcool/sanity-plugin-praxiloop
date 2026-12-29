@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "next": "^16.5.3",
-    "@brun-network/praxi": "github:brun-network/praxi",
+    "@brun-network/praxi": "^0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "@vitejs/plugin-react": "^6.4.0",
-    "@brun-network/praxi": "github:brun-network/praxi",
+    "@brun-network/praxi": "^0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.6"
