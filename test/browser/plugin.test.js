@@ -116,6 +116,8 @@ test('the field encodes, uploads, and writes to the version the editor is in', a
   await page.setInputFiles('input[type=file]', SOURCE)
   // The field asks for one version of 160; the editor adds one of 200, and takes the stills down to one.
   const dialog = page.getByRole('dialog')
+  // The dialog takes the focus just after it shows: text typed before that is lost.
+  await dialog.locator(':focus').waitFor()
   await dialog.getByPlaceholder('Another width').fill('200')
   await dialog.getByRole('button', {name: 'Add'}).click()
   await dialog.getByLabel('Stills (seconds)').fill('0')
