@@ -1,6 +1,6 @@
 {
   "name": "sanity-plugin-praxi",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Video in Sanity, without streaming. Splits a video into light files in the Studio, in as many sizes as you want, stored in your assets.",
   "keywords": [
     "sanity",

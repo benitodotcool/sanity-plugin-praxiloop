@@ -4,7 +4,7 @@
 
 Drop a video in the Studio: your browser splits it into light files, in as many sizes as you want, stored in your Sanity assets. Your site loads the right one at the right time with [praxi](https://github.com/brun-network/praxi) and its player, or plays them with any other: they are plain MP4s, images and audio. No streaming service, no other account.
 
-> **Status: in development.** Not on npm yet. The field has been used in a live Studio with Chrome, on a short video. To try it, see [test/apps](./test/apps/README.md).
+> **Status: first version.** Used in a live Studio with Chrome, on an HDR video of an iPhone, a 4K one and a film of ten minutes. The settings may still change before 1.0. To try it, see [test/apps](https://github.com/brun-network/sanity-plugin-praxi/tree/main/test/apps).
 
 ## Install
 
@@ -144,10 +144,10 @@ On the Free plan, Sanity blocks public access until the next month once the quot
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/brun-network/sanity-plugin-praxi/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/brun-network/sanity-plugin-praxi/blob/main/LICENSE)
 
 It installs [mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) and its AAC encoder, which contains FFmpeg code (LGPL).
