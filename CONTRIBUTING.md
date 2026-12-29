@@ -14,6 +14,8 @@ npm run test:browser   # a real encode and the field, in Chromium
 npm run check          # everything, plus the package lint
 ```
 
+To try the plugin in a Studio, and its videos in HTML, React, Vue, Next.js and Nuxt, see [test/apps](./test/apps/README.md).
+
 `BROWSER=webkit npm run test:browser` runs them on the engine of Safari.
 
 ## Where things are

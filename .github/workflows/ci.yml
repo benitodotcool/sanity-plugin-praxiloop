@@ -28,6 +28,23 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run check
 
+  # Every framework, with a stub instead of Sanity.
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            test/apps/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix test/apps
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:apps
+
   # The engine of Safari, which encodes and decodes with the system's own codecs.
   safari:
     runs-on: macos-26-intel

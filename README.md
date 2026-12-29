@@ -4,7 +4,7 @@
 
 Drop a video in the Studio: your browser splits it into light files, in as many sizes as you want, stored in your Sanity assets. Your site loads the right one at the right time with [praxi](https://github.com/brun-network/praxi) and its player, or plays them with any other: they are plain MP4s, images and audio. No streaming service, no other account.
 
-> **Status: in development.** Not on npm yet. The encoding and the field work in tests; they have not been used in a live Studio yet.
+> **Status: in development.** Not on npm yet. The field has been used in a live Studio with Chrome, on a short video. To try it, see [test/apps](./test/apps/README.md).
 
 ## Install
 
