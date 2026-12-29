@@ -35,6 +35,7 @@ test('encodes the renditions, the stills and the sound of a video', async () => 
   assert.equal(audio.codec, 'aac')
   assert.ok(Math.abs(audio.duration - rest.duration) < 0.001, `${audio.duration} s of sound`)
   assert.ok(Math.abs(audio.clickAt) < 0.002, `the sound starts ${audio.clickAt} s late`)
+  assert.ok(Math.abs(audio.endsAt - 2) < 0.002, `the sound ends at ${audio.endsAt} s`)
   assert.equal(progress.at(-1), 1)
   assert.ok(progress.every((value, n) => n === 0 || value >= progress[n - 1]), 'the progress never goes back')
 })
