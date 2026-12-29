@@ -97,10 +97,15 @@ test('keeps the frames of the source, embeds the sound and makes no still, when 
 
 test('keeps a version under the heaviest weight', async () => {
   const [free] = await page.evaluate(() => encodedSizes({renditions: ['source'], audio: false}))
-  assert.ok(free > 120_000, `${free} bytes without a limit`)
-  const sizes = await page.evaluate(() => encodedSizes({renditions: ['source'], maxRenditionSize: 120_000, audio: false}))
+  assert.ok(free > 200_000, `${free} bytes without a limit`)
+  const sizes = await page.evaluate(() => encodedSizes({renditions: ['source'], maxRenditionSize: 200_000, audio: false}))
   assert.equal(sizes.length, 1)
-  assert.ok(sizes[0] <= 120_000, `${sizes[0]} bytes`)
+  assert.ok(sizes[0] <= 200_000, `${sizes[0]} bytes`)
+  // Every encoder has a floor. Over the limit, no file is better than a heavier one.
+  await assert.rejects(
+    page.evaluate(() => encodedSizes({renditions: ['source'], maxRenditionSize: 2000, audio: false})),
+    /640 wide version weighs \d+ KB at least, over 2 KB/,
+  )
 })
 
 test('stops when it is cancelled', async () => {

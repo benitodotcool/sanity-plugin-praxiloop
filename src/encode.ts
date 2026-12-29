@@ -110,12 +110,16 @@ async function encodeWithin(
   options: Parameters<typeof encodeRendition>[2],
 ): Promise<Blob> {
   let {bitrate} = options.size
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const sizes: number[] = []
+  // Encoders go over a low bitrate, that of Safari the most: each attempt asks for less than the last one missed by.
+  for (const margin of [0.9, 0.75, 0.6, 0.45, 0.3]) {
     const blob = await encodeRendition(mb, input, {...options, size: {...options.size, bitrate}})
     if (blob.size <= budget) return blob
-    bitrate = Math.max(1000, Math.round((bitrate * budget * 0.9) / blob.size))
+    sizes.push(blob.size)
+    bitrate = Math.max(1000, Math.round((bitrate * budget * margin) / blob.size))
   }
-  throw new Error(`The ${options.size.width} wide version does not fit in ${weight(Math.max(0, budget))}`)
+  const {width} = options.size
+  throw new Error(`The ${width} wide version weighs ${weight(Math.min(...sizes))} at least, over ${weight(Math.max(0, budget))}`)
 }
 
 function exportCanvas(canvas: HTMLCanvasElement | OffscreenCanvas, type: string, quality: number): Promise<Blob> {
