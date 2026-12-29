@@ -7,9 +7,9 @@ interface AssetField {
   asset: {_type: 'reference'; _ref: string}
 }
 
-/** The value of a `praxiVideo` field. */
+/** The value of a `praxi.video` field. */
 export interface PraxiVideoValue {
-  _type: 'praxiVideo'
+  _type: 'praxi.video'
   duration: number
   width: number
   height: number
@@ -73,7 +73,7 @@ export async function uploadVideo(
   ])
   const {duration, width, height, hasSound} = video
   return {
-    ...{_type: 'praxiVideo' as const, duration, width, height, renditions, posters, hasSound},
+    ...{_type: 'praxi.video' as const, duration, width, height, renditions, posters, hasSound},
     ...(audio && {audio}),
     source: {...video.source, ...(file && {file})},
   }

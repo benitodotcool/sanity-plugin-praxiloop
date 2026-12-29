@@ -1,3 +1,5 @@
+// The Studio loads these styles.
+import '@sanity/ui/styles.css'
 import {ThemeProvider} from '@sanity/ui'
 import {ToastProvider} from '@sanity/ui/toast'
 import {buildTheme} from '@sanity/ui/theme'
@@ -55,6 +57,9 @@ window.encode = async (settings) => {
   }
 }
 
+window.encodedSizes = async (settings) =>
+  (await encodeVideo(await source(), settings)).renditions.map(({blob}) => blob.size)
+
 window.sourceFrames = async () => {
   const track = await open(await source()).getPrimaryVideoTrack()
   return (await track.computePacketStats()).packetCount
@@ -69,13 +74,13 @@ window.cancelEncode = async () => {
 const Input = createInput({audio: false})
 const theme = buildTheme()
 const root = createRoot(document.querySelector('main'))
-window.show = (value) =>
+window.show = (value, options) =>
   root.render(
     h(ThemeProvider, {theme}, h(ToastProvider, null, h(Input, {
       value,
       path: ['medias', {_key: 'a'}, 'video'],
       onChange: () => {},
-      schemaType: {options: {renditions: [{width: 160, bitrate: 200_000}]}},
+      schemaType: {options: {renditions: [{width: 160, bitrate: 200_000}], ...options}},
     }))),
   )
 window.show()

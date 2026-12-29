@@ -13,7 +13,7 @@ function fakeClient(documents = {}) {
   }
   return {calls, transaction: () => transaction, getDocument: async (id) => documents[id]}
 }
-const value = {_type: 'praxiVideo'}
+const value = {_type: 'praxi.video'}
 const write = async (client, id, liveEdit = false) =>
   writeValue(client, {id, type: 'series', path: 'medias[_key=="a"].video', liveEdit}, value)
 const SET = {'medias[_key=="a"].video': value}

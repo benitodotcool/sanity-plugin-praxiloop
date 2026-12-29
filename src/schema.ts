@@ -3,26 +3,26 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import type {ObjectDefinition} from 'sanity'
 
 import {createInput} from './input.tsx'
-import type {PraxiSettings} from './settings.ts'
+import type {PraxiInputConfig} from './settings.ts'
 
 declare module 'sanity' {
   interface IntrinsicDefinitions {
-    praxiVideo: Omit<ObjectDefinition, 'type' | 'fields' | 'options'> & {
-      type: 'praxiVideo'
+    'praxi.video': Omit<ObjectDefinition, 'type' | 'fields' | 'options'> & {
+      type: 'praxi.video'
       /** Settings for this field alone. They win over those of the plugin. */
-      options?: PraxiSettings
+      options?: PraxiInputConfig
     }
   }
 }
 
-/** The `praxiVideo` type: every file of one video. The field writes it, editors never fill it by hand. */
-export const praxiVideoType = (settings: PraxiSettings) =>
+/** The `praxi.video` type: every file of one video. The field writes it, editors never fill it by hand. */
+export const praxiVideoType = (config: PraxiInputConfig) =>
   defineType({
-    name: 'praxiVideo',
+    name: 'praxi.video',
     title: 'Video',
     type: 'object',
     icon: VideoIcon,
-    components: {input: createInput(settings)},
+    components: {input: createInput(config)},
     fields: [
       defineField({name: 'duration', title: 'Duration (s)', type: 'number'}),
       defineField({name: 'width', title: 'Width', type: 'number'}),

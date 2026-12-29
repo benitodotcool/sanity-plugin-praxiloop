@@ -10,16 +10,15 @@ import type {ObjectInputProps, SanityClient} from 'sanity'
 
 import {uploadVideo, writeValue} from './document.ts'
 import type {PraxiVideoValue} from './document.ts'
-import {encodeVideo} from './encode.ts'
+import {choicesOf, ImportDialog} from './dialog.tsx'
+import {encodeVideo, readVideo} from './encode.ts'
 import {jobStore, runJob} from './jobs.ts'
-import {resolveSettings} from './settings.ts'
-import type {PraxiSettings} from './settings.ts'
+import {mergeSettings, refusal, weight} from './settings.ts'
+import type {PraxiInputConfig, PraxiSettings, Source} from './settings.ts'
 
 const API_VERSION = '2025-02-19'
 /** Share of the progress the encoding takes; the upload has the rest. */
 const ENCODING = 0.9
-
-const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`
 
 interface FileInfo {
   _id: string
@@ -79,7 +78,7 @@ function Preview({client, value}: {client: SanityClient; value: Partial<PraxiVid
           {renditions
             .map(({width, file}) => {
               const size = fileOf(file?.asset?._ref)?.size
-              return size === undefined ? `${width}` : `${width}: ${megabytes(size)}`
+              return size === undefined ? `${width}` : `${width}: ${weight(size)}`
             })
             .join(', ')}
         </Text>
@@ -88,8 +87,8 @@ function Preview({client, value}: {client: SanityClient; value: Partial<PraxiVid
   )
 }
 
-/** The input of the `praxiVideo` type, with the settings of the plugin. */
-export function createInput(pluginSettings: PraxiSettings) {
+/** The input of the `praxi.video` type, with the config of the plugin. */
+export function createInput(pluginConfig: PraxiInputConfig) {
   return function PraxiVideoInput({onChange, path, readOnly, schemaType, value}: ObjectInputProps) {
     const client = useClient({apiVersion: API_VERSION})
     const toast = useToast()
@@ -101,20 +100,42 @@ export function createInput(pluginSettings: PraxiSettings) {
     const key = `${id.replace(/^drafts\./, '')}:${field}`
     const job = useSyncExternalStore(jobStore.subscribe, jobStore.get).find((entry) => entry.key === key)
     const [over, setOver] = useState(false)
+    const [asking, setAsking] = useState<{file: File; source: Source} | null>(null)
+    const config = mergeSettings(pluginConfig, schemaType.options as PraxiInputConfig | undefined)
     const picker = useRef<HTMLInputElement>(null)
     const video = value as Partial<PraxiVideoValue> | undefined
     const filled = Boolean(video?.renditions?.length)
 
-    async function start(file: File | undefined) {
+    const fail = (file: File, error: unknown) => {
+      console.error(error)
+      toast.push({
+        status: 'error',
+        title: `Could not import ${file.name}`,
+        description: error instanceof Error ? error.message : String(error),
+      })
+    }
+
+    /** Checks a video, then asks the editor how to split it, when there is something to choose. */
+    async function receive(file: File | undefined) {
       if (!file || job || readOnly) return
       if (!file.type.startsWith('video/')) {
         toast.push({status: 'warning', title: `${file.name} is not a video`})
         return
       }
       try {
-        const options = schemaType.options as PraxiSettings | undefined
-        const settings = {...pluginSettings, ...options}
-        const {original} = resolveSettings(settings)
+        const source = await readVideo(file)
+        const reason = refusal({size: file.size, duration: source.duration}, config)
+        if (reason) toast.push({status: 'warning', title: `${file.name} is too much for this field`, description: reason})
+        else if (choicesOf(config).length) setAsking({file, source})
+        else await start(file, config)
+      } catch (error) {
+        fail(file, error)
+      }
+    }
+
+    async function start(file: File, settings: PraxiSettings) {
+      setAsking(null)
+      try {
         await runJob({key, name: file.name}, async (onProgress, signal) => {
           const encoded = await encodeVideo(file, settings, {
             onProgress: (progress) => onProgress(progress * ENCODING),
@@ -127,7 +148,7 @@ export function createInput(pluginSettings: PraxiSettings) {
               description: 'Its colours may look flat. Export it in SDR for a better result.',
             })
           const uploaded = await uploadVideo(client, encoded, {
-            ...(original && {original: file}),
+            ...(settings.original && {original: file}),
             onProgress: (progress) => onProgress(ENCODING + progress * (1 - ENCODING)),
             signal,
           })
@@ -135,12 +156,7 @@ export function createInput(pluginSettings: PraxiSettings) {
           await writeValue(client, {id, type, path: field, liveEdit}, uploaded)
         })
       } catch (error) {
-        console.error(error)
-        toast.push({
-          status: 'error',
-          title: `Could not import ${file.name}`,
-          description: error instanceof Error ? error.message : String(error),
-        })
+        fail(file, error)
       }
     }
 
@@ -151,60 +167,70 @@ export function createInput(pluginSettings: PraxiSettings) {
     }
 
     return (
-      <Card
-        padding={3}
-        radius={2}
-        border
-        tone={over ? 'primary' : 'default'}
-        style={{borderStyle: 'dashed'}}
-        onDragOver={(event) => hold(event, true)}
-        onDragLeave={() => setOver(false)}
-        onDrop={(event) => {
-          hold(event, false)
-          void start(event.dataTransfer.files[0])
-        }}
-      >
-        <Flex gap={3} align="center">
-          <Box flex={1}>
-            {job ? (
-              <Text size={1} role="status">
-                {job.progress === null
-                  ? `${job.name} waits for the video before it`
-                  : `${job.name}: ${Math.round(job.progress * 100)}%`}
-                . Keep this tab open.
-              </Text>
-            ) : filled && video ? (
-              <Preview client={client} value={video} />
-            ) : (
-              <Text size={1} muted>
-                Drop a video here
-              </Text>
-            )}
-          </Box>
-          {job && <Button icon={CloseIcon} mode="ghost" text="Cancel" onClick={job.cancel} />}
-          {!job && !readOnly && (
-            <Button
-              icon={UploadIcon}
-              mode="ghost"
-              text={filled ? 'Replace' : 'Select'}
-              onClick={() => picker.current?.click()}
-            />
-          )}
-          {!job && !readOnly && filled && (
-            <Button icon={TrashIcon} mode="bleed" tone="critical" title="Remove" onClick={() => onChange(unset())} />
-          )}
-        </Flex>
-        <input
-          ref={picker}
-          type="file"
-          accept="video/*"
-          hidden
-          onChange={(event) => {
-            void start(event.target.files?.[0])
-            event.target.value = ''
+      <>
+        <Card
+          padding={3}
+          radius={2}
+          border
+          tone={over ? 'primary' : 'default'}
+          style={{borderStyle: 'dashed'}}
+          onDragOver={(event) => hold(event, true)}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => {
+            hold(event, false)
+            void receive(event.dataTransfer.files[0])
           }}
-        />
-      </Card>
+        >
+          <Flex gap={3} align="center">
+            <Box flex={1}>
+              {job ? (
+                <Text size={1} role="status">
+                  {job.progress === null
+                    ? `${job.name} waits for the video before it`
+                    : `${job.name}: ${Math.round(job.progress * 100)}%`}
+                  . Keep this tab open.
+                </Text>
+              ) : filled && video ? (
+                <Preview client={client} value={video} />
+              ) : (
+                <Text size={1} muted>
+                  Drop a video here
+                </Text>
+              )}
+            </Box>
+            {job && <Button icon={CloseIcon} mode="ghost" text="Cancel" onClick={job.cancel} />}
+            {!job && !readOnly && (
+              <Button
+                icon={UploadIcon}
+                mode="ghost"
+                text={filled ? 'Replace' : 'Select'}
+                onClick={() => picker.current?.click()}
+              />
+            )}
+            {!job && !readOnly && filled && (
+              <Button icon={TrashIcon} mode="bleed" tone="critical" title="Remove" onClick={() => onChange(unset())} />
+            )}
+          </Flex>
+          <input
+            ref={picker}
+            type="file"
+            accept="video/*"
+            hidden
+            onChange={(event) => {
+              void receive(event.target.files?.[0])
+              event.target.value = ''
+            }}
+          />
+        </Card>
+        {asking && (
+          <ImportDialog
+            {...asking}
+            config={config}
+            onCancel={() => setAsking(null)}
+            onImport={(settings) => void start(asking.file, settings)}
+          />
+        )}
+      </>
     )
   }
 }
