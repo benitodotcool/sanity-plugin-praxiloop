@@ -6,6 +6,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- `videoLoops`: the plugin, with its settings.
-- `videoLoop`: a field that encodes a video in the browser, uploads its files, and writes to the draft or to the open release.
-- `encodeVideo`: the encoding alone, for another interface.
+- `praxi`: the plugin, with its settings.
+- `praxiVideo`: a field that encodes a video in the browser, uploads its files, and writes to the draft or to the open release.
+- `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.

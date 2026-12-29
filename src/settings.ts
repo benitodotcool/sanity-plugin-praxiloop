@@ -6,7 +6,7 @@ export interface Rendition {
   bitrate: number
 }
 
-export interface VideoLoopSettings {
+export interface PraxiSettings {
   /** The MP4s to make, in any number. The widest is the HD of praxi. Default: 360, 540 and 720 wide. */
   renditions?: Rendition[]
   /** Frames per second. `'source'` keeps those of the video. Default: 30. */
@@ -66,8 +66,8 @@ function ratioOf(value: string) {
 }
 
 /** Later settings win: the plugin's, then the field's. */
-export function resolveSettings(...layers: (VideoLoopSettings | undefined)[]): Settings {
-  const merged: VideoLoopSettings = {}
+export function resolveSettings(...layers: (PraxiSettings | undefined)[]): Settings {
+  const merged: PraxiSettings = {}
   for (const layer of layers)
     for (const [key, value] of Object.entries(layer ?? {}))
       if (value !== undefined) Object.assign(merged, {[key]: value})

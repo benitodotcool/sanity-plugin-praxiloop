@@ -1,16 +1,16 @@
 {
   "name": "sanity-plugin-praxi",
   "version": "0.0.0",
-  "description": "Fast video loops, straight from Sanity. Videos are compressed in the browser and stored as light files in your assets. No streaming service.",
+  "description": "Split a video into light files, right in Sanity Studio: several sizes, stills and sound, stored in your assets. For praxi or any player.",
   "keywords": [
     "sanity",
     "sanity-plugin",
     "video",
-    "video-loop",
+    "video-player",
     "encoding",
     "webcodecs",
     "upload",
-    "autoplay"
+    "adaptive"
   ],
   "homepage": "https://github.com/brun-network/sanity-plugin-praxi#readme",
   "bugs": "https://github.com/brun-network/sanity-plugin-praxi/issues",

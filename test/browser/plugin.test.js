@@ -106,7 +106,7 @@ test('the field encodes, uploads, and writes to the version the editor is in', a
   const [{id, value}] = await page.evaluate(() => writes)
   assert.equal(id, 'versions.rSummer.abc')
   const video = value['medias[_key=="a"].video']
-  assert.equal(video._type, 'videoLoop')
+  assert.equal(video._type, 'praxiVideo')
   // The field asks for one rendition, the plugin for no sound.
   assert.deepEqual(video.renditions.map(({_key, width, height}) => [_key, width, height]), [['w160', 160, 90]])
   assert.deepEqual(video.posters.map(({_key, time}) => [_key, time]), [['t0', 0], ['t2', 2]])

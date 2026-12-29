@@ -4,7 +4,7 @@ import {encodeAudio, renderAudio} from './audio.ts'
 import {addSound, bufferOf, mp4Output} from './mp4.ts'
 import type {Mediabunny} from './mp4.ts'
 import {cropOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
-import type {Crop, Size, VideoLoopSettings} from './settings.ts'
+import type {Crop, Size, PraxiSettings} from './settings.ts'
 
 const WEBP_QUALITY = 0.62
 const JPEG_QUALITY = 0.8
@@ -142,7 +142,7 @@ async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
  */
 export async function encodeVideo(
   file: File,
-  settings: VideoLoopSettings = {},
+  settings: PraxiSettings = {},
   {onProgress = () => {}, signal = new AbortController().signal}: EncodeOptions = {},
 ): Promise<EncodedVideo> {
   const resolved = resolveSettings(settings)

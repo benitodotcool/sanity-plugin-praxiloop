@@ -7,9 +7,9 @@ interface AssetField {
   asset: {_type: 'reference'; _ref: string}
 }
 
-/** The value of a `videoLoop` field. */
-export interface VideoLoopValue {
-  _type: 'videoLoop'
+/** The value of a `praxiVideo` field. */
+export interface PraxiVideoValue {
+  _type: 'praxiVideo'
   duration: number
   width: number
   height: number
@@ -45,7 +45,7 @@ export async function uploadVideo(
   client: SanityClient,
   video: EncodedVideo,
   {original, onProgress = () => {}, signal = new AbortController().signal}: UploadOptions = {},
-): Promise<VideoLoopValue> {
+): Promise<PraxiVideoValue> {
   const name = video.source.filename.replace(/\.[^.]*$/, '')
   const total = video.renditions.length + video.posters.length + (video.audio ? 1 : 0) + (original ? 1 : 0)
   let done = 0
@@ -73,7 +73,7 @@ export async function uploadVideo(
   ])
   const {duration, width, height, hasSound} = video
   return {
-    ...{_type: 'videoLoop' as const, duration, width, height, renditions, posters, hasSound},
+    ...{_type: 'praxiVideo' as const, duration, width, height, renditions, posters, hasSound},
     ...(audio && {audio}),
     source: {...video.source, ...(file && {file})},
   }
@@ -83,7 +83,7 @@ export async function uploadVideo(
 export async function writeValue(
   client: SanityClient,
   {id, type, path, liveEdit}: {id: string; type: string; path: string; liveEdit: boolean},
-  value: VideoLoopValue,
+  value: PraxiVideoValue,
 ) {
   const target = targetId(id, liveEdit)
   const transaction = client.transaction()
