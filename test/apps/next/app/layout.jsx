@@ -1,4 +1,4 @@
-import {PraxiProvider} from 'praxi/react'
+import {PraxiProvider} from '@brun-network/praxi/react'
 
 export const metadata = {title: 'Next.js'}
 

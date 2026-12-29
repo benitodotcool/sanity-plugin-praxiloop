@@ -1,5 +1,5 @@
 /** The videos of the test dataset, as every app reads them. */
-import {CLIP} from 'praxi/sanity'
+import {CLIP} from '@brun-network/praxi/sanity'
 
 export const QUERY = `*[_type == "film" && defined(video.renditions)] | order(_createdAt desc) {title, "clip": video{${CLIP}}}`
 

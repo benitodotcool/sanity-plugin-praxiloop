@@ -104,7 +104,7 @@ video{
 ### With praxi
 
 ```ts
-import {CLIP, sanityPoster} from 'praxi/sanity'
+import {CLIP, sanityPoster} from '@brun-network/praxi/sanity'
 
 const QUERY = defineQuery(`*[_type == 'page'][0]{'clip': video{${CLIP}}}`)
 ```
