@@ -4,8 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 
 - `praxiInput`: the plugin, with its settings.
 - `praxi.video`: a field that splits a video in the browser, as set in the config or by the editor for each video, uploads its files, and writes to the draft or to the open release.
 - `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.
+
+[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/brun-network/sanity-plugin-praxi/releases/tag/v0.1.0
