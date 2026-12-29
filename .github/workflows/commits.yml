@@ -16,8 +16,10 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - run: scripts/check-commits.sh "$FROM..$TO" "$TITLE"
+      - run: scripts/check-commits.sh "$FROM..$TO" "$TITLE" "$BRANCH"
         env:
           FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
           TO: ${{ github.event.pull_request.head.sha || github.sha }}
           TITLE: ${{ github.event.pull_request.title }}
+          # Forks and bots name their branches as they like.
+          BRANCH: ${{ !github.event.pull_request.head.repo.fork && github.event.pull_request.user.type != 'Bot' && github.head_ref || '' }}

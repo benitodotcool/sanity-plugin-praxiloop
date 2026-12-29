@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Checks the commits of a range, and a pull request title if given: check-commits.sh <from>..<to> [title]
+# Checks the commits of a range, and the title and branch of a pull request if given: check-commits.sh <from>..<to> [title] [branch]
 # The history before the range is never looked at. Merge commits keep the subject GitHub gives them.
 set -euo pipefail
 
 subject='^(feat|fix|refactor|perf|style|docs|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: [^A-Z .](.*[^. ])?$'
+branch='^(feat|fix|refactor|perf|style|docs|test|build|ci|chore|revert)/[a-z0-9]+(-[a-z0-9]+)*$'
 signature='^(co-authored-by:.*(claude|anthropic)|claude-session:|.*generated with.*claude)'
 failed=0
 
@@ -22,6 +23,10 @@ check_subject() {
 }
 
 [ -z "${2:-}" ] || check_subject 'Pull request:' "$2"
+
+if [ -n "${3:-}" ] && { ! LC_ALL=C grep -Eq "$branch" <<<"$3" || [[ $3 == *claude* ]]; }; then
+  fail 'Branch:' "$3" 'Expected "type/short-summary", lowercase with hyphens, without "claude".'
+fi
 
 commits=$(git rev-list --reverse "$1")
 for commit in $commits; do

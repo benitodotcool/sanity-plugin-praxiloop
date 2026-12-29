@@ -38,9 +38,15 @@ Conventional commits: `type(scope): what changed`, imperative, lowercase, no per
 
 One logical change per commit, and no AI signature in the message. CI checks the new commits of every pull request with `scripts/check-commits.sh`, which also runs by hand: `scripts/check-commits.sh origin/main..HEAD`. `.claude/settings.json` keeps Claude Code from adding its signature.
 
+## Branches
+
+A branch is named like a commit: `type/short-summary`, lowercase with hyphens, with the same types and no mention of Claude (`feat/quality-settings`). CI checks the name on every pull request.
+
 ## Merging
 
 Every change goes through a pull request, and is merged once CI is green. No review is required: what must not break has a test.
+
+A merged branch is deleted at once, on GitHub and locally. Only the branches of work in progress stay.
 
 ## Releases
 
