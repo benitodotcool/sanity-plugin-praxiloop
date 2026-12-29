@@ -3,23 +3,23 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 import type {ObjectDefinition} from 'sanity'
 
 import {createInput} from './input.tsx'
-import type {VideoLoopSettings} from './settings.ts'
+import type {PraxiSettings} from './settings.ts'
 
 declare module 'sanity' {
   interface IntrinsicDefinitions {
-    videoLoop: Omit<ObjectDefinition, 'type' | 'fields' | 'options'> & {
-      type: 'videoLoop'
+    praxiVideo: Omit<ObjectDefinition, 'type' | 'fields' | 'options'> & {
+      type: 'praxiVideo'
       /** Settings for this field alone. They win over those of the plugin. */
-      options?: VideoLoopSettings
+      options?: PraxiSettings
     }
   }
 }
 
-/** The `videoLoop` type: every file of one video. The field writes it, editors never fill it by hand. */
-export const videoLoopType = (settings: VideoLoopSettings) =>
+/** The `praxiVideo` type: every file of one video. The field writes it, editors never fill it by hand. */
+export const praxiVideoType = (settings: PraxiSettings) =>
   defineType({
-    name: 'videoLoop',
-    title: 'Video loop',
+    name: 'praxiVideo',
+    title: 'Video',
     type: 'object',
     icon: VideoIcon,
     components: {input: createInput(settings)},
@@ -61,6 +61,7 @@ export const videoLoopType = (settings: VideoLoopSettings) =>
         ],
       }),
       defineField({name: 'audio', title: 'Sound', type: 'file', options: {accept: 'audio/mp4'}}),
+      defineField({name: 'hasSound', title: 'Has sound', type: 'boolean'}),
       defineField({
         name: 'source',
         title: 'Source file',
@@ -70,6 +71,7 @@ export const videoLoopType = (settings: VideoLoopSettings) =>
           defineField({name: 'width', title: 'Width', type: 'number'}),
           defineField({name: 'height', title: 'Height', type: 'number'}),
           defineField({name: 'size', title: 'Size (bytes)', type: 'number'}),
+          defineField({name: 'file', title: 'Original', type: 'file'}),
         ],
       }),
     ],

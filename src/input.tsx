@@ -9,10 +9,11 @@ import {pathToString, unset, useClient, useFormValue, useSchema} from 'sanity'
 import type {ObjectInputProps, SanityClient} from 'sanity'
 
 import {uploadVideo, writeValue} from './document.ts'
-import type {VideoLoopValue} from './document.ts'
+import type {PraxiVideoValue} from './document.ts'
 import {encodeVideo} from './encode.ts'
 import {jobStore, runJob} from './jobs.ts'
-import type {VideoLoopSettings} from './settings.ts'
+import {resolveSettings} from './settings.ts'
+import type {PraxiSettings} from './settings.ts'
 
 const API_VERSION = '2025-02-19'
 /** Share of the progress the encoding takes; the upload has the rest. */
@@ -27,7 +28,7 @@ interface FileInfo {
 }
 
 /** The URL and size of the files of a video, null until they are known. */
-function useFiles(client: SanityClient, value: Partial<VideoLoopValue> | undefined) {
+function useFiles(client: SanityClient, value: Partial<PraxiVideoValue> | undefined) {
   const ids = [
     ...(value?.renditions ?? []).map(({file}) => file?.asset?._ref),
     ...(value?.posters ?? []).slice(0, 1).map(({image}) => image?.asset?._ref),
@@ -49,7 +50,7 @@ function useFiles(client: SanityClient, value: Partial<VideoLoopValue> | undefin
   return (id: string | undefined) => files?.find((file) => file._id === id)
 }
 
-function Preview({client, value}: {client: SanityClient; value: Partial<VideoLoopValue>}) {
+function Preview({client, value}: {client: SanityClient; value: Partial<PraxiVideoValue>}) {
   const fileOf = useFiles(client, value)
   const renditions = value.renditions ?? []
   const smallest = fileOf(renditions[0]?.file?.asset?._ref)
@@ -72,7 +73,7 @@ function Preview({client, value}: {client: SanityClient; value: Partial<VideoLoo
           {value.source?.filename ?? 'Video'}
         </Text>
         <Text size={1} muted>
-          {(value.duration ?? 0).toFixed(1)} s, {value.audio ? 'with sound' : 'no sound'}
+          {(value.duration ?? 0).toFixed(1)} s, {value.hasSound ? 'with sound' : 'no sound'}
         </Text>
         <Text size={1} muted>
           {renditions
@@ -87,9 +88,9 @@ function Preview({client, value}: {client: SanityClient; value: Partial<VideoLoo
   )
 }
 
-/** The input of the `videoLoop` type, with the settings of the plugin. */
-export function createInput(pluginSettings: VideoLoopSettings) {
-  return function VideoLoopInput({onChange, path, readOnly, schemaType, value}: ObjectInputProps) {
+/** The input of the `praxiVideo` type, with the settings of the plugin. */
+export function createInput(pluginSettings: PraxiSettings) {
+  return function PraxiVideoInput({onChange, path, readOnly, schemaType, value}: ObjectInputProps) {
     const client = useClient({apiVersion: API_VERSION})
     const toast = useToast()
     const id = useFormValue(['_id']) as string
@@ -101,7 +102,7 @@ export function createInput(pluginSettings: VideoLoopSettings) {
     const job = useSyncExternalStore(jobStore.subscribe, jobStore.get).find((entry) => entry.key === key)
     const [over, setOver] = useState(false)
     const picker = useRef<HTMLInputElement>(null)
-    const video = value as Partial<VideoLoopValue> | undefined
+    const video = value as Partial<PraxiVideoValue> | undefined
     const filled = Boolean(video?.renditions?.length)
 
     async function start(file: File | undefined) {
@@ -110,8 +111,10 @@ export function createInput(pluginSettings: VideoLoopSettings) {
         toast.push({status: 'warning', title: `${file.name} is not a video`})
         return
       }
-      const settings = {...pluginSettings, ...(schemaType.options as VideoLoopSettings | undefined)}
       try {
+        const options = schemaType.options as PraxiSettings | undefined
+        const settings = {...pluginSettings, ...options}
+        const {original} = resolveSettings(settings)
         await runJob({key, name: file.name}, async (onProgress, signal) => {
           const encoded = await encodeVideo(file, settings, {
             onProgress: (progress) => onProgress(progress * ENCODING),
@@ -124,6 +127,7 @@ export function createInput(pluginSettings: VideoLoopSettings) {
               description: 'Its colours may look flat. Export it in SDR for a better result.',
             })
           const uploaded = await uploadVideo(client, encoded, {
+            ...(original && {original: file}),
             onProgress: (progress) => onProgress(ENCODING + progress * (1 - ENCODING)),
             signal,
           })

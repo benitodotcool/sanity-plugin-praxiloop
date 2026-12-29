@@ -79,6 +79,22 @@ test('encodes the renditions, the stills and the sound of a video', async () => 
   assert.ok(progress.every((value, n) => n === 0 || value >= progress[n - 1]), 'the progress never goes back')
 })
 
+test('keeps the frames of the source, embeds the sound and makes no still, when asked', async () => {
+  const {video} = await page.evaluate(() =>
+    encode({
+      ...{renditions: [{width: 96, bitrate: 200_000}], frameRate: 'source', posterTimes: [], keyFrameInterval: 1},
+      audio: {embed: true, loudness: false},
+    }),
+  )
+  const [{duration, frames, keys, sound, tracks}] = video.renditions
+  assert.deepEqual([video.posters, video.audio, video.hasSound, tracks], [[], null, true, 2])
+  assert.equal(frames, await page.evaluate(() => sourceFrames()))
+  assert.ok([0, 1, 2].every((time) => keys.some((key) => Math.abs(key - time) < 0.05)), `key frames at ${keys}`)
+  assert.equal(sound.codec, 'aac')
+  assert.ok(Math.abs(sound.duration - duration) < 0.05, `${sound.duration} s of sound for ${duration} s`)
+  assert.ok(Math.abs(sound.clickAt) < 0.002, `the sound starts ${sound.clickAt} s late`)
+})
+
 test('stops when it is cancelled', async () => {
   assert.equal(await page.evaluate(() => cancelEncode()), 'AbortError')
 })
@@ -90,7 +106,7 @@ test('the field encodes, uploads, and writes to the version the editor is in', a
   const [{id, value}] = await page.evaluate(() => writes)
   assert.equal(id, 'versions.rSummer.abc')
   const video = value['medias[_key=="a"].video']
-  assert.equal(video._type, 'videoLoop')
+  assert.equal(video._type, 'praxiVideo')
   // The field asks for one rendition, the plugin for no sound.
   assert.deepEqual(video.renditions.map(({_key, width, height}) => [_key, width, height]), [['w160', 160, 90]])
   assert.deepEqual(video.posters.map(({_key, time}) => [_key, time]), [['t0', 0], ['t2', 2]])
