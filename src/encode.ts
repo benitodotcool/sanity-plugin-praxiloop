@@ -22,7 +22,7 @@ export interface EncodedVideo {
   audio: Blob | null
   hasSound: boolean
   source: {filename: string; width: number; height: number; size: number}
-  /** Encoded without tone mapping: its colours may look flat. */
+  /** The source is HDR. The renditions are SDR, in the colours the browser shows for it. */
   hdr: boolean
 }
 

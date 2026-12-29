@@ -141,12 +141,6 @@ export function createInput(pluginConfig: PraxiInputConfig) {
             onProgress: (progress) => onProgress(progress * ENCODING),
             signal,
           })
-          if (encoded.hdr)
-            toast.push({
-              status: 'warning',
-              title: `${file.name} is an HDR video`,
-              description: 'Its colours may look flat. Export it in SDR for a better result.',
-            })
           const uploaded = await uploadVideo(client, encoded, {
             ...(settings.original && {original: file}),
             onProgress: (progress) => onProgress(ENCODING + progress * (1 - ENCODING)),
