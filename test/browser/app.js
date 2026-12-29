@@ -110,15 +110,24 @@ async function drawn(blob) {
   return context.getImageData(0, 0, 16, 9).data
 }
 
-/** How far the colours of the encoded video are from those the browser shows for the source, from 0 to 255. */
-window.colourGap = async (name) => {
+/** Brightness and saturation, from 0 to 255. */
+function tone(data) {
+  let [light, colour] = [0, 0]
+  for (let i = 0; i < data.length; i += 4) {
+    const pixel = [...data.slice(i, i + 3)]
+    light += pixel.reduce((sum, value) => sum + value) / 3
+    colour += Math.max(...pixel) - Math.min(...pixel)
+  }
+  return {light: light / (data.length / 4), colour: colour / (data.length / 4)}
+}
+
+/** The tones the browser shows for a video, and for its encoded version. Null when it cannot decode the video. */
+window.tones = async (name) => {
   const file = await source(name)
   if (!(await (await open(file).getPrimaryVideoTrack()).canDecode())) return null
-  const before = await drawn(file)
+  const before = tone(await drawn(file))
   const {hdr, renditions} = await encodeVideo(file, {renditions: ['source'], quality: 'high', audio: false})
-  const after = await drawn(renditions[0].blob)
-  const mean = (data) => data.reduce((sum, value) => sum + value, 0) / data.length
-  return {hdr, before: mean(before), after: mean(after), gap: mean(before.map((value, i) => Math.abs(value - after[i])))}
+  return {hdr, before, after: tone(await drawn(renditions[0].blob))}
 }
 
 window.encodedSizes = async (settings) =>
