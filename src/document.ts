@@ -15,8 +15,11 @@ export interface VideoLoopValue {
   height: number
   renditions: {_key: string; _type: 'rendition'; width: number; height: number; file: AssetField}[]
   posters: {_key: string; _type: 'poster'; time: number; image: AssetField}[]
+  /** The sound in its own file. */
   audio?: AssetField
-  source: EncodedVideo['source']
+  /** True too when the sound is in the renditions. */
+  hasSound: boolean
+  source: EncodedVideo['source'] & {file?: AssetField}
 }
 
 const reference = (_type: 'file' | 'image', _ref: string): AssetField => ({_type, asset: {_type: 'reference', _ref}})
@@ -29,14 +32,22 @@ export function targetId(id: string, liveEdit = false) {
   return liveEdit ? publishedId(id) : `drafts.${publishedId(id)}`
 }
 
-/** Uploads every file of an encoded video, and returns the value that points to them. */
+export interface UploadOptions {
+  /** The original file, to store it too. */
+  original?: File
+  /** From 0 to 1. */
+  onProgress?: (progress: number) => void
+  signal?: AbortSignal
+}
+
+/** Uploads every file of an encoded video to your assets, and returns the value of the field, for you to write. */
 export async function uploadVideo(
   client: SanityClient,
   video: EncodedVideo,
-  {onProgress, signal}: {onProgress: (progress: number) => void; signal: AbortSignal},
+  {original, onProgress = () => {}, signal = new AbortController().signal}: UploadOptions = {},
 ): Promise<VideoLoopValue> {
   const name = video.source.filename.replace(/\.[^.]*$/, '')
-  const total = video.renditions.length + video.posters.length + (video.audio ? 1 : 0)
+  const total = video.renditions.length + video.posters.length + (video.audio ? 1 : 0) + (original ? 1 : 0)
   let done = 0
   const upload = async (kind: 'file' | 'image', blob: Blob, filename: string) => {
     signal.throwIfAborted()
@@ -44,7 +55,7 @@ export async function uploadVideo(
     onProgress(++done / total)
     return reference(kind, asset._id)
   }
-  const [renditions, posters, audio] = await Promise.all([
+  const [renditions, posters, audio, file] = await Promise.all([
     Promise.all(
       video.renditions.map(async ({width, height, blob}) => ({
         ...{_key: `w${width}`, _type: 'rendition' as const, width, height},
@@ -58,9 +69,14 @@ export async function uploadVideo(
       })),
     ),
     video.audio && upload('file', video.audio, `${name}.m4a`),
+    original && upload('file', original, original.name),
   ])
-  const {duration, width, height, source} = video
-  return {_type: 'videoLoop', duration, width, height, renditions, posters, ...(audio && {audio}), source}
+  const {duration, width, height, hasSound} = video
+  return {
+    ...{_type: 'videoLoop' as const, duration, width, height, renditions, posters, hasSound},
+    ...(audio && {audio}),
+    source: {...video.source, ...(file && {file})},
+  }
 }
 
 /** Writes through the client, not through the form: the encode can outlive the field. */

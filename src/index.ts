@@ -11,5 +11,6 @@ export const videoLoops = definePlugin<VideoLoopSettings | void>((settings) => (
 
 export {encodeVideo} from './encode.ts'
 export type {EncodedVideo, EncodeOptions} from './encode.ts'
-export type {VideoLoopValue} from './document.ts'
+export {uploadVideo} from './document.ts'
+export type {UploadOptions, VideoLoopValue} from './document.ts'
 export type {Rendition, VideoLoopSettings} from './settings.ts'

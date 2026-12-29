@@ -61,6 +61,7 @@ export const videoLoopType = (settings: VideoLoopSettings) =>
         ],
       }),
       defineField({name: 'audio', title: 'Sound', type: 'file', options: {accept: 'audio/mp4'}}),
+      defineField({name: 'hasSound', title: 'Has sound', type: 'boolean'}),
       defineField({
         name: 'source',
         title: 'Source file',
@@ -70,6 +71,7 @@ export const videoLoopType = (settings: VideoLoopSettings) =>
           defineField({name: 'width', title: 'Width', type: 'number'}),
           defineField({name: 'height', title: 'Height', type: 'number'}),
           defineField({name: 'size', title: 'Size (bytes)', type: 'number'}),
+          defineField({name: 'file', title: 'Original', type: 'file'}),
         ],
       }),
     ],

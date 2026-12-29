@@ -1,9 +1,9 @@
 import type {Input} from 'mediabunny'
 
 import {encodeAudio, renderAudio} from './audio.ts'
-import {bufferOf, mp4Output} from './mp4.ts'
+import {addSound, bufferOf, mp4Output} from './mp4.ts'
 import type {Mediabunny} from './mp4.ts'
-import {cropOf, keyFrameIntervalOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
+import {cropOf, posterTimesOf, renditionsOf, resolveSettings} from './settings.ts'
 import type {Crop, Size, VideoLoopSettings} from './settings.ts'
 
 const WEBP_QUALITY = 0.62
@@ -15,11 +15,12 @@ export interface EncodedVideo {
   /** Of the widest rendition. */
   width: number
   height: number
-  /** Silent MP4s, narrowest first. */
+  /** MP4s, narrowest first. Silent, unless the sound is embedded. */
   renditions: {width: number; height: number; blob: Blob}[]
   posters: {time: number; blob: Blob}[]
-  /** As long as the video. Null when the source has no sound. */
+  /** As long as the video. Null when there is no sound, or when it is in the renditions. */
   audio: Blob | null
+  hasSound: boolean
   source: {filename: string; width: number; height: number; size: number}
   /** Encoded without tone mapping: its colours may look flat. */
   hdr: boolean
@@ -37,7 +38,7 @@ async function encodeRendition(
   {crop, size, frameRate, keyFrameInterval, onProgress, signal}: {
     crop: Crop
     size: Size & {bitrate: number}
-    frameRate: number
+    frameRate: number | null
     keyFrameInterval: number
     onProgress: (progress: number) => void
     signal: AbortSignal
@@ -55,7 +56,7 @@ async function encodeRendition(
       height: size.height,
       fit: 'fill',
       allowTransformationMetadata: false,
-      frameRate,
+      ...(frameRate && {frameRate}),
       codec: 'avc',
       quality: new mb.Quality({bitrate: size.bitrate}),
       keyFrameInterval,
@@ -136,7 +137,7 @@ async function grabPosters(mb: Mediabunny, video: Blob, times: number[]) {
 }
 
 /**
- * Encodes a video in the browser: silent H.264 renditions, stills in WebP (JPEG in Safari), and the sound as AAC of the same length.
+ * Encodes a video in the browser: H.264 renditions, stills in WebP (JPEG in Safari), and the sound as AAC of the same length.
  * Rejects once `signal` aborts.
  */
 export async function encodeVideo(
@@ -144,7 +145,8 @@ export async function encodeVideo(
   settings: VideoLoopSettings = {},
   {onProgress = () => {}, signal = new AbortController().signal}: EncodeOptions = {},
 ): Promise<EncodedVideo> {
-  const {renditions: asked, frameRate, posterTimes, aspectRatio, audio: sound} = resolveSettings(settings)
+  const resolved = resolveSettings(settings)
+  const {renditions: asked, frameRate, keyFrameInterval, posterTimes, aspectRatio, audio: sound} = resolved
   signal.throwIfAborted()
   const mb = await import('mediabunny')
   const input = new mb.Input({source: new mb.BlobSource(file), formats: mb.ALL_FORMATS})
@@ -163,8 +165,7 @@ export async function encodeVideo(
       signal.throwIfAborted()
       const share = (0.8 * size.width * size.height) / pixels
       const blob = await encodeRendition(mb, input, {
-        ...{crop, size, frameRate, signal},
-        keyFrameInterval: keyFrameIntervalOf(posterTimes),
+        ...{crop, size, frameRate, keyFrameInterval, signal},
         onProgress: (progress) => onProgress(done + share * progress),
       })
       renditions.push({width: size.width, height: size.height, blob})
@@ -183,10 +184,15 @@ export async function encodeVideo(
     signal.throwIfAborted()
     const audio = rendered && (await encodeAudio(mb, rendered, sound.bitrate))
     signal.throwIfAborted()
+    if (audio && sound.embed)
+      for (const rendition of renditions) rendition.blob = await addSound(mb, rendition.blob, audio)
+    signal.throwIfAborted()
     onProgress(1)
 
     return {
-      ...{duration, renditions, posters, audio},
+      ...{duration, renditions, posters},
+      audio: sound?.embed ? null : audio || null,
+      hasSound: Boolean(audio),
       width: widest.width,
       height: widest.height,
       source: {filename: file.name, ...source, size: file.size},

@@ -12,6 +12,7 @@ import {uploadVideo, writeValue} from './document.ts'
 import type {VideoLoopValue} from './document.ts'
 import {encodeVideo} from './encode.ts'
 import {jobStore, runJob} from './jobs.ts'
+import {resolveSettings} from './settings.ts'
 import type {VideoLoopSettings} from './settings.ts'
 
 const API_VERSION = '2025-02-19'
@@ -72,7 +73,7 @@ function Preview({client, value}: {client: SanityClient; value: Partial<VideoLoo
           {value.source?.filename ?? 'Video'}
         </Text>
         <Text size={1} muted>
-          {(value.duration ?? 0).toFixed(1)} s, {value.audio ? 'with sound' : 'no sound'}
+          {(value.duration ?? 0).toFixed(1)} s, {value.hasSound ? 'with sound' : 'no sound'}
         </Text>
         <Text size={1} muted>
           {renditions
@@ -110,8 +111,10 @@ export function createInput(pluginSettings: VideoLoopSettings) {
         toast.push({status: 'warning', title: `${file.name} is not a video`})
         return
       }
-      const settings = {...pluginSettings, ...(schemaType.options as VideoLoopSettings | undefined)}
       try {
+        const options = schemaType.options as VideoLoopSettings | undefined
+        const settings = {...pluginSettings, ...options}
+        const {original} = resolveSettings(settings)
         await runJob({key, name: file.name}, async (onProgress, signal) => {
           const encoded = await encodeVideo(file, settings, {
             onProgress: (progress) => onProgress(progress * ENCODING),
@@ -124,6 +127,7 @@ export function createInput(pluginSettings: VideoLoopSettings) {
               description: 'Its colours may look flat. Export it in SDR for a better result.',
             })
           const uploaded = await uploadVideo(client, encoded, {
+            ...(original && {original: file}),
             onProgress: (progress) => onProgress(ENCODING + progress * (1 - ENCODING)),
             signal,
           })

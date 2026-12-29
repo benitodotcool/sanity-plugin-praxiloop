@@ -9,22 +9,31 @@ export interface Rendition {
 export interface VideoLoopSettings {
   /** The MP4s to make, in any number. The widest is the HD of praxi. Default: 360, 540 and 720 wide. */
   renditions?: Rendition[]
-  /** Frames per second. Default: 30. */
-  frameRate?: number
-  /** Seconds of the stills, from which a video can start. Default: 0, 2 and 4. */
+  /** Frames per second. `'source'` keeps those of the video. Default: 30. */
+  frameRate?: number | 'source'
+  /** Seconds between key frames, where a player can seek at once. Default: one on every still, 2 at most. */
+  keyFrameInterval?: number
+  /** Seconds of the stills, from which a video can start. Empty for none. Default: 0, 2 and 4. */
   posterTimes?: number[]
   /** Centred crop, such as `4:5`. Default: the whole picture. */
   aspectRatio?: string
-  /** `false` leaves the sound out. `loudness` is in LUFS. Default: 160 kb/s at -16. */
-  audio?: {bitrate?: number; loudness?: number} | false
+  /**
+   * `false` leaves the sound out. `loudness` is in LUFS, or `false` to keep the level of the source.
+   * `embed` puts the sound in the MP4s, for a plain `<video>`, instead of its own file. Default: 160 kb/s at -16, apart.
+   */
+  audio?: {bitrate?: number; loudness?: number | false; embed?: boolean} | false
+  /** Stores the original file too, as it is: its metadata can hold the position of the phone. Default: `false`. */
+  original?: boolean
 }
 
 export interface Settings {
   renditions: Rendition[]
-  frameRate: number
+  frameRate: number | null
+  keyFrameInterval: number
   posterTimes: number[]
   aspectRatio: number | null
-  audio: {bitrate: number; loudness: number} | null
+  audio: {bitrate: number; loudness: number | false; embed: boolean} | null
+  original: boolean
 }
 
 export interface Size {
@@ -45,7 +54,7 @@ const DEFAULTS = {
   ],
   frameRate: 30,
   posterTimes: [0, 2, 4],
-  audio: {bitrate: 160_000, loudness: -16},
+  audio: {bitrate: 160_000, loudness: -16, embed: false},
 }
 
 function ratioOf(value: string) {
@@ -64,12 +73,16 @@ export function resolveSettings(...layers: (VideoLoopSettings | undefined)[]): S
       if (value !== undefined) Object.assign(merged, {[key]: value})
   const {renditions = DEFAULTS.renditions, posterTimes = DEFAULTS.posterTimes, aspectRatio, audio} = merged
   if (!renditions.length) throw new Error('sanity-plugin-praxi: renditions is empty')
+  const {frameRate = DEFAULTS.frameRate, keyFrameInterval = keyFrameIntervalOf(posterTimes)} = merged
+  if (!(keyFrameInterval > 0)) throw new Error('sanity-plugin-praxi: keyFrameInterval is not above 0')
   return {
     renditions: [...renditions].sort((a, b) => a.width - b.width),
-    frameRate: merged.frameRate ?? DEFAULTS.frameRate,
+    frameRate: frameRate === 'source' ? null : frameRate,
+    keyFrameInterval,
     posterTimes: [...new Set(posterTimes)].sort((a, b) => a - b),
     aspectRatio: aspectRatio ? ratioOf(aspectRatio) : null,
     audio: audio === false ? null : {...DEFAULTS.audio, ...audio},
+    original: merged.original ?? false,
   }
 }
 
@@ -107,8 +120,8 @@ export function renditionsOf(crop: Size, renditions: Rendition[]): (Size & {bitr
 export const keyFrameIntervalOf = (times: number[]) =>
   [2, 1].find((interval) => times.every((time) => time % interval === 0)) ?? 0.5
 
-/** The poster times that exist in the video: always one. */
-export function posterTimesOf(times: number[], duration: number, frameRate: number): number[] {
-  const inside = times.filter((time) => time >= 0 && time <= duration - 1 / frameRate)
-  return inside.length ? inside : [0]
+/** The poster times that exist in the video: at least one, unless none is asked. */
+export function posterTimesOf(times: number[], duration: number, frameRate: number | null): number[] {
+  const inside = times.filter((time) => time >= 0 && time <= duration - 1 / (frameRate ?? 24))
+  return inside.length || !times.length ? inside : [0]
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {targetId, writeValue} from '../src/document.ts'
+import {targetId, uploadVideo, writeValue} from '../src/document.ts'
 
 /** Records what a transaction holds. */
 function fakeClient(documents = {}) {
@@ -46,4 +46,22 @@ test('in a release, writes to its version and makes no document', async () => {
   const client = fakeClient()
   await write(client, 'versions.rSummer.abc')
   assert.deepEqual(client.calls, [['set', 'versions.rSummer.abc', SET], ['commit']])
+})
+
+test('uploads the files alone, with the original if asked', async () => {
+  const names = []
+  const upload = async (kind, blob, {filename}) => (names.push(filename), {_id: `${kind}-${filename}`})
+  const client = {assets: {upload}}
+  const blob = new Blob(['x'], {type: 'video/mp4'})
+  const encoded = {
+    ...{duration: 1, width: 360, height: 640, posters: [], audio: null, hasSound: true, hdr: false},
+    renditions: [{width: 360, height: 640, blob}],
+    source: {filename: 'market.mov', width: 1080, height: 1920, size: 1},
+  }
+  const value = await uploadVideo(client, encoded)
+  assert.deepEqual(names, ['market-360.mp4'])
+  assert.deepEqual([value.hasSound, value.audio, value.source], [true, undefined, encoded.source])
+
+  const kept = await uploadVideo(client, encoded, {original: new File(['x'], 'market.mov')})
+  assert.equal(kept.source.file.asset._ref, 'file-market.mov')
 })

@@ -16,9 +16,14 @@ async function describeVideo({width, height, blob}) {
   const input = open(blob)
   const track = await input.getPrimaryVideoTrack()
   const keys = []
-  for await (const packet of new mb.EncodedPacketSink(track).packets())
+  let frames = 0
+  for await (const packet of new mb.EncodedPacketSink(track).packets()) {
+    frames++
     if (packet.type === 'key') keys.push(packet.timestamp)
+  }
   return {
+    frames,
+    sound: (await input.getPrimaryAudioTrack()) && (await describeSound(blob)),
     ...{width, height, keys, codec: track.codec},
     tracks: (await input.getTracks()).length,
     duration: await track.computeDuration(),
@@ -48,6 +53,11 @@ window.encode = async (settings) => {
       audio: video.audio && (await describeSound(video.audio)),
     },
   }
+}
+
+window.sourceFrames = async () => {
+  const track = await open(await source()).getPrimaryVideoTrack()
+  return (await track.computePacketStats()).packetCount
 }
 
 window.cancelEncode = async () => {

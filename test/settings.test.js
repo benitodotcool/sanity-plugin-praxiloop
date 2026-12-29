@@ -9,17 +9,20 @@ test('the settings of the field win over those of the plugin', () => {
   assert.equal(settings.aspectRatio, 0.8)
   assert.deepEqual(settings.posterTimes, [0, 2])
   assert.deepEqual(settings.renditions.map(({width}) => width), [360, 540, 720])
-  assert.deepEqual(settings.audio, {bitrate: 160_000, loudness: -16})
+  assert.deepEqual(settings.audio, {bitrate: 160_000, loudness: -16, embed: false})
+  assert.equal(settings.original, false)
 })
 
 test('part of the sound settings, or none', () => {
-  assert.deepEqual(resolveSettings({audio: {loudness: -14}}).audio, {bitrate: 160_000, loudness: -14})
+  assert.deepEqual(resolveSettings({audio: {loudness: -14}}).audio, {bitrate: 160_000, loudness: -14, embed: false})
+  assert.equal(resolveSettings({audio: {loudness: false}}).audio.loudness, false)
   assert.equal(resolveSettings({audio: false}).audio, null)
 })
 
 test('refuses settings it cannot follow', () => {
   assert.throws(() => resolveSettings({aspectRatio: 'square'}), /not like "4:5"/)
   assert.throws(() => resolveSettings({renditions: []}), /empty/)
+  assert.throws(() => resolveSettings({keyFrameInterval: 0}), /above 0/)
 })
 
 test('crops around the centre, on even sizes', () => {
@@ -40,9 +43,12 @@ test('a key frame lands on every still', () => {
   assert.equal(keyFrameIntervalOf([0, 2, 4]), 2)
   assert.equal(keyFrameIntervalOf([0, 3]), 1)
   assert.equal(keyFrameIntervalOf([0, 1.5]), 0.5)
+  assert.equal(resolveSettings({posterTimes: [0, 3]}).keyFrameInterval, 1)
+  assert.equal(resolveSettings({posterTimes: [0, 3], keyFrameInterval: 5}).keyFrameInterval, 5)
 })
 
 test('stills past the end are left out', () => {
   assert.deepEqual(posterTimesOf([0, 2, 4], 3, 30), [0, 2])
   assert.deepEqual(posterTimesOf([2], 1, 30), [0])
+  assert.deepEqual(posterTimesOf([], 3, null), [])
 })

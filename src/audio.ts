@@ -16,11 +16,11 @@ async function ensureEncoder(mb: Mediabunny, numberOfChannels: number, bitrate: 
   await fallback
 }
 
-/** Decoded sound, resampled and cut or padded to exactly `duration` at 48 kHz, then brought to one loudness. */
+/** Decoded sound, resampled and cut or padded to exactly `duration` at 48 kHz, then brought to one loudness if asked. */
 export async function renderAudio(
   mb: Mediabunny,
   input: Input,
-  {duration, loudness, signal}: {duration: number; loudness: number; signal: AbortSignal},
+  {duration, loudness, signal}: {duration: number; loudness: number | false; signal: AbortSignal},
 ) {
   const track = await input.getPrimaryAudioTrack()
   if (!track) return null
@@ -55,6 +55,7 @@ export async function renderAudio(
   const data = Array.from({length: channels}, (_, c) => rendered.getChannelData(c))
   // A muted clip often keeps a silent track: no file for it.
   if (data.every((channel) => channel.every((value) => Math.abs(value) < 1e-4))) return null
+  if (loudness === false) return rendered
   const gain = loudnessGain(data, loudness, SAMPLE_RATE)
   for (const channel of data) for (let i = 0; i < channel.length; i++) channel[i]! *= gain
   return rendered
