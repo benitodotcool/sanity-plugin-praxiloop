@@ -9,7 +9,7 @@ const file = (_ref) => ({_type: 'file', asset: {_type: 'reference', _ref}})
 export async function startStub(port) {
   const origin = `http://localhost:${port}`
   const dataset = [
-    {_id: 'video-1', _type: 'sanity.fileAsset', url: `${origin}/source.mp4`},
+    ...[360, 640].map((width) => ({_id: `video-${width}`, _type: 'sanity.fileAsset', url: `${origin}/${width}.mp4`})),
     {
       _id: 'film',
       _type: 'film',
@@ -17,7 +17,10 @@ export async function startStub(port) {
       // The value that the field writes.
       video: {
         ...{_type: 'praxi.video', duration: 3, width: 640, height: 360, hasSound: false, posters: []},
-        renditions: [{_key: 'w640', _type: 'rendition', width: 640, height: 360, file: file('video-1')}],
+        renditions: [360, 640].map((width) => ({
+          ...{_key: `w${width}`, _type: 'rendition', width, height: (width * 9) / 16},
+          file: file(`video-${width}`),
+        })),
         source: {filename: 'source.mp4', width: 640, height: 360, size: 1},
       },
     },
@@ -27,7 +30,7 @@ export async function startStub(port) {
     const url = new URL(request.url, origin)
     response.setHeader('access-control-allow-origin', '*')
     response.setHeader('access-control-allow-headers', '*')
-    if (url.pathname === '/source.mp4') {
+    if (url.pathname.endsWith('.mp4')) {
       response.setHeader('content-type', 'video/mp4')
       return response.end(video)
     }

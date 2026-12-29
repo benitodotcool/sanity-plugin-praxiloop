@@ -5,11 +5,11 @@ The smallest app possible for each framework. They all read the same films from 
 | App | Command | Address |
 | --- | --- | --- |
 | Studio, with the plugin of this repository | `npm run studio` | http://localhost:3333 |
-| HTML | `npm run html` | http://localhost:4000 |
-| React | `npm run react` | http://localhost:4001 |
-| Vue | `npm run vue` | http://localhost:4002 |
-| Next.js | `npm run next` | http://localhost:4003 |
-| Nuxt | `npm run nuxt` | http://localhost:4004 |
+| HTML | `npm run html` | http://localhost:4310 |
+| React | `npm run react` | http://localhost:4311 |
+| Vue | `npm run vue` | http://localhost:4312 |
+| Next.js | `npm run next` | http://localhost:4313 |
+| Nuxt | `npm run nuxt` | http://localhost:4314 |
 
 ## With a Sanity project of your own
 

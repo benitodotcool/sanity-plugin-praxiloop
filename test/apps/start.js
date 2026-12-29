@@ -5,11 +5,11 @@ import {fileURLToPath} from 'node:url'
 
 export const APPS = {
   studio: {port: 3333, command: ['sanity', 'dev']},
-  html: {port: 4000, command: ['vite', '--strictPort']},
-  react: {port: 4001, command: ['vite', '--strictPort']},
-  vue: {port: 4002, command: ['vite', '--strictPort']},
-  next: {port: 4003, command: ['next', 'dev']},
-  nuxt: {port: 4004, command: ['nuxt', 'dev']},
+  html: {port: 4310, command: ['vite', '--strictPort']},
+  react: {port: 4311, command: ['vite', '--strictPort']},
+  vue: {port: 4312, command: ['vite', '--strictPort']},
+  next: {port: 4313, command: ['next', 'dev']},
+  nuxt: {port: 4314, command: ['nuxt', 'dev']},
 }
 
 export const at = (path) => fileURLToPath(new URL(path, import.meta.url))

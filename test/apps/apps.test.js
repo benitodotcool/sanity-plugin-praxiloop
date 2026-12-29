@@ -18,7 +18,7 @@ before(async () => {
   if (live) {
     if (existsSync(DOTENV)) process.loadEnvFile(DOTENV)
   } else {
-    stub = await startStub(4100)
+    stub = await startStub(4320)
     Object.assign(process.env, {
       SANITY_STUDIO_PROJECT_ID: 'stub',
       SANITY_STUDIO_DATASET: 'test',
@@ -59,10 +59,10 @@ for (const name of ['html', 'react', 'vue', 'next', 'nuxt'])
     if (live) await page.locator('h2').first().waitFor()
     else await page.getByRole('heading', {name: 'Test film'}).waitFor()
     await page.getByRole('button', {name: 'Play'}).first().click()
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video')
-      return video && !video.paused && video.currentTime > 0.5
-    })
+    // The player holds one element for each file, and switches between them.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('video')].some((video) => video.currentTime > 1),
+    )
     assert.deepEqual(errors, [])
   })
 
