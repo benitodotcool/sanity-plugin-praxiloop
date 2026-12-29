@@ -134,7 +134,7 @@ const value = await uploadVideo(client, encoded, {original: file, onProgress, si
 
 ## Browsers
 
-The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos are encoded without tone mapping: the field warns that their colours may look flat. For those, or for a whole folder at once, use [`praxi encode`](https://github.com/brun-network/praxi#make-them-with-one-command) and ffmpeg.
+The encoding uses WebCodecs, in Chrome, Edge and Safari. Browsers without an AAC encoder load one when they need it. HDR videos, as an iPhone films by default, come out in SDR. Chrome keeps the colours it shows for them; Safari makes them paler, and the field says so. For a whole folder at once, use [`praxi encode`](https://github.com/brun-network/praxi#make-them-with-one-command) and ffmpeg.
 
 ## What fits in a Sanity plan
 

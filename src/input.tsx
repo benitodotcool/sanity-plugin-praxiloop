@@ -17,6 +17,9 @@ import {mergeSettings, refusal, weight} from './settings.ts'
 import type {PraxiInputConfig, PraxiSettings, Source} from './settings.ts'
 
 const API_VERSION = '2025-02-19'
+/** Safari converts HDR frames without their wider colours. */
+const PALE_HDR = typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple')
+
 /** Share of the progress the encoding takes; the upload has the rest. */
 const ENCODING = 0.9
 
@@ -141,11 +144,11 @@ export function createInput(pluginConfig: PraxiInputConfig) {
             onProgress: (progress) => onProgress(progress * ENCODING),
             signal,
           })
-          if (encoded.hdr)
+          if (encoded.hdr && PALE_HDR)
             toast.push({
               status: 'warning',
               title: `${file.name} is an HDR video`,
-              description: 'Its colours may look flat. Export it in SDR for a better result.',
+              description: 'Safari makes its colours paler. Import it from Chrome to keep them.',
             })
           const uploaded = await uploadVideo(client, encoded, {
             ...(settings.original && {original: file}),

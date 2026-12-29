@@ -92,6 +92,43 @@ window.tryVideo = async (settings) => {
   }
 }
 
+async function drawn(blob) {
+  const video = Object.assign(document.createElement('video'), {muted: true, playsInline: true, preload: 'auto'})
+  const event = (name) =>
+    new Promise((resolve, reject) => {
+      video.addEventListener(name, resolve, {once: true})
+      setTimeout(() => reject(new Error(`No ${name} from the ${blob.type}: ${video.error?.message ?? video.readyState}`)), 15_000)
+    })
+  const ready = event('loadeddata')
+  video.src = URL.createObjectURL(blob)
+  await ready
+  const seeked = event('seeked')
+  video.currentTime = 0.5
+  await seeked
+  const context = new OffscreenCanvas(16, 9).getContext('2d')
+  context.drawImage(video, 0, 0, 16, 9)
+  return context.getImageData(0, 0, 16, 9).data
+}
+
+/** Brightness and saturation, from 0 to 255. */
+function tone(data) {
+  let [light, colour] = [0, 0]
+  for (let i = 0; i < data.length; i += 4) {
+    const pixel = [...data.slice(i, i + 3)]
+    light += pixel.reduce((sum, value) => sum + value) / 3
+    colour += Math.max(...pixel) - Math.min(...pixel)
+  }
+  return {light: light / (data.length / 4), colour: colour / (data.length / 4)}
+}
+
+/** The tones the browser shows for a video, and for its encoded version. */
+window.tones = async (name) => {
+  const file = await source(name)
+  const before = tone(await drawn(file))
+  const {hdr, renditions} = await encodeVideo(file, {renditions: ['source'], quality: 'high', audio: false})
+  return {hdr, before, after: tone(await drawn(renditions[0].blob))}
+}
+
 window.encodedSizes = async (settings) =>
   (await encodeVideo(await source(), settings)).renditions.map(({blob}) => blob.size)
 

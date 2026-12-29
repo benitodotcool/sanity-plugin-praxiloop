@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {after, afterEach, before, test} from 'node:test'
 
-import {openPage, SOURCE} from './page.js'
+import {HDR, openPage, SOURCE} from './page.js'
 
 // BROWSER=webkit runs the same tests on the engine of Safari.
 const engine = process.env.BROWSER ?? 'chromium'
@@ -125,4 +125,16 @@ test('takes a video at once without choices, and refuses one over the limits', a
   await page.setInputFiles('input[type=file]', SOURCE)
   await page.waitForFunction(() => writes.length === 2, null, {timeout: 60_000})
   assert.equal(await page.getByRole('dialog').count(), 0)
+})
+
+// The day Safari keeps the colours, this fails: the warning can go.
+test('warns that Safari makes an HDR video paler', async (t) => {
+  if (engine !== 'webkit') return t.skip('the Chromium of Playwright cannot decode HEVC')
+  const {hdr, before, after} = await page.evaluate(() => tones('hdr.mov'))
+  assert.equal(hdr, true)
+  assert.ok(after.colour < before.colour * 0.85, `saturation from ${before.colour} to ${after.colour}`)
+  await page.evaluate(() => show(undefined, {editorChoices: false}))
+  await page.setInputFiles('input[type=file]', HDR)
+  await page.getByText('Safari makes its colours paler.').waitFor()
+  await page.waitForFunction(() => writes.length === 3, null, {timeout: 60_000})
 })
