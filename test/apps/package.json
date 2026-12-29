@@ -1,0 +1,26 @@
+{
+  "name": "praxi-test-apps",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "html",
+    "react",
+    "vue",
+    "next",
+    "nuxt",
+    "studio"
+  ],
+  "scripts": {
+    "html": "node start.js html",
+    "react": "node start.js react",
+    "vue": "node start.js vue",
+    "next": "node start.js next",
+    "nuxt": "node start.js nuxt",
+    "studio": "node start.js studio",
+    "test": "node --test apps.test.js",
+    "test:live": "LIVE=1 node --test apps.test.js"
+  },
+  "devDependencies": {
+    "groq-js": "^2.0.4"
+  }
+}

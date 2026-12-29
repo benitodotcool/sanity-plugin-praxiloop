@@ -1,0 +1,11 @@
+{
+  "name": "test-vue",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "praxi": "github:brun-network/praxi",
+    "vite": "^8.4.6",
+    "vue": "^3.5.48"
+  }
+}

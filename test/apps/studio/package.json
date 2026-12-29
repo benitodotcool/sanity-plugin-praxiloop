@@ -1,0 +1,12 @@
+{
+  "name": "test-studio",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.1.0",
+    "sanity-plugin-praxi": "file:../../..",
+    "styled-components": "^6.7.0"
+  }
+}

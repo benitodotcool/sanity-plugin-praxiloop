@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <title>HTML</title>
+  <style>
+    praxi-video { display: block; width: 360px; aspect-ratio: 16 / 9 }
+  </style>
+  <main></main>
+  <script type="module">
+    import 'praxi/element'
+    import {films} from '../videos.vite.js'
+
+    for (const {title, clip} of films) {
+      const heading = document.createElement('h2')
+      heading.textContent = title
+      const video = document.createElement('praxi-video')
+      video.toggleAttribute('controls', true)
+      video.clip = clip
+      document.querySelector('main').append(heading, video)
+    }
+  </script>
+</html>

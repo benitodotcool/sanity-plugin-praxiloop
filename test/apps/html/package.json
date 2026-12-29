@@ -1,0 +1,1 @@
+{"name": "test-html", "private": true, "type": "module", "dependencies": {"praxi": "github:brun-network/praxi", "vite": "^8.4.6"}}

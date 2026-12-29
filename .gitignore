@@ -2,3 +2,12 @@ node_modules/
 dist/
 *.tgz
 .DS_Store
+.env
+.env.*
+!.env.example
+.next/
+.nuxt/
+.output/
+.sanity/
+# Written by next dev.
+test/apps/next/AGENTS.md
