@@ -18,7 +18,7 @@ import type {PraxiInputConfig, PraxiSettings, Source} from './settings.ts'
 
 const API_VERSION = '2025-02-19'
 /** Safari converts HDR frames without their wider colours. */
-const PALE_HDR = typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple')
+const PALE_HDR = typeof navigator !== 'undefined' && navigator.vendor?.startsWith('Apple') === true
 
 /** Share of the progress the encoding takes; the upload has the rest. */
 const ENCODING = 0.9
