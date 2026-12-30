@@ -1,6 +1,6 @@
 {
   "name": "@brun-network/sanity-plugin-praxi",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Video in Sanity, without streaming. Splits a video into light files in the Studio, in as many sizes as you want, stored in your assets.",
   "keywords": [
     "sanity",
@@ -41,7 +41,9 @@
     "test:browser": "npm run build && node --test \"test/browser/*.test.js\"",
     "test:apps": "npm run build && npm --prefix test/apps test",
     "check": "tsc --noEmit && npm test && npm run test:browser && publint --strict && attw --pack --profile esm-only",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "version": "npm --prefix test/apps install --package-lock-only",
+    "release": "node scripts/release.js"
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.8",

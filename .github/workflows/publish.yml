@@ -1,27 +1,23 @@
 name: Publish
 
+# Every merge publishes the version it brings: npm and the main branch stay the same.
+# npm trusts this file by its name: do not rename it.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
   id-token: write
 
+# One at a time, in the order of the merges, and none is dropped.
+concurrency:
+  group: publish
+  queue: max
+
 jobs:
   publish:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
-      # Trusted publishing: npm authenticates this workflow through OIDC and adds provenance, no token stored.
-      - run: npm view "@brun-network/sanity-plugin-praxi@${GITHUB_REF_NAME#v}" version || npm publish --access public
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
+    uses: brun-network/.github/.github/workflows/library-publish.yml@main
+    with:
+      setup: npx playwright install --with-deps chromium

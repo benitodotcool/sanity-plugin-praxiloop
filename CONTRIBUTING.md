@@ -52,10 +52,17 @@ A merged branch is deleted at once, on GitHub and locally. Only the branches of 
 
 ## Releases
 
-Maintainers only. Versions follow [Semantic Versioning](https://semver.org). While in `0.x`, breaking changes bump the minor.
+Maintainers only. Versions follow [Semantic Versioning](https://semver.org). A `feat` bumps the minor and anything else the patch. While in `0.x`, breaking changes bump the minor.
 
-1. Move the `Unreleased` notes of `CHANGELOG.md` under the new version.
-2. `npm version patch|minor|major -m "chore(release): v%s"`.
-3. `git push --follow-tags`. The `Publish` workflow tests, publishes to npm and creates the GitHub release.
+A change that users can notice adds a line to the `Unreleased` section of `CHANGELOG.md`, in the same pull request.
+
+Every merge is published: the default branch and npm always hold the same version.
+
+1. At the end of a pull request, run `npm run release` and push its commit. It picks the version from the commits, dates the changelog and makes the `chore(release): vX.Y.Z` commit. Without a `feat`, `fix`, `perf` or breaking change, it writes the notes itself. Add `-- major` to go to `1.0.0`. CI refuses a pull request that does not raise the version.
+2. Merge it. The `Publish` workflow tests, tags the version, publishes to npm with provenance and creates the GitHub release. If it fails, re-run its failed jobs: it publishes the version already tagged.
+
+When another pull request was merged first, drop the release commit, rebase, and run `npm run release` again. The same goes for a commit added after it.
+
+A contributor from outside can leave the version out: a maintainer adds it before the merge.
 
 The workflow has no npm token: npm trusts it as [trusted publisher](https://docs.npmjs.com/trusted-publishers), set for `brun-network/sanity-plugin-praxi` and `publish.yml` in the settings of the package on npmjs.com. Renaming the repository or the workflow file means changing it there too.
