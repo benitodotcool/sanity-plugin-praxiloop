@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-30
+
 ### Fixed
 
 - The Sanity commands that read the config in Node, such as `sanity schema validate`, no longer fail with the plugin.
@@ -21,6 +23,7 @@ No change in the code: first version published by GitHub Actions, with provenanc
 - `praxi.video`: a field that splits a video in the browser, as set in the config or by the editor for each video, uploads its files, and writes to the draft or to the open release.
 - `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.
 
-[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/brun-network/sanity-plugin-praxi/releases/tag/v0.1.0
