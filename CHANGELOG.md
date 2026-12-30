@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A video whose item is moved to another array, or to a folder, during its import lands where the item now is. Its result was lost without a word.
 - An import whose item was removed meanwhile says so, instead of ending as if it had worked.
 - Cancel takes an import off its field at once, also while it waits for the video before it.
+- `@sanity/ui` is accepted from 4.4.16, as Sanity itself does: a Studio locked on that version no longer gets a second copy of it.
 
 ## [0.1.2] - 2026-12-30
 

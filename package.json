@@ -46,7 +46,7 @@
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.8",
     "@sanity/icons": "^5.4.1",
-    "@sanity/ui": "^4.4.17",
+    "@sanity/ui": "^4.4.16",
     "mediabunny": "^1.66.8"
   },
   "devDependencies": {
