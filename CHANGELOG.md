@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - The Sanity commands that read the config in Node, such as `sanity schema validate`, no longer fail with the plugin.
+- A `praxi.video` placed directly in an array keeps its `_key` after an import. Sanity asked to add the missing keys.
 
 ## [0.1.1] - 2026-12-29
 

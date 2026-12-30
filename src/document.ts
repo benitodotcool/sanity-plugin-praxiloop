@@ -92,5 +92,7 @@ export async function writeValue(
     const {_rev, _createdAt, _updatedAt, ...content} = published ?? {_id: target, _type: type}
     transaction.createIfNotExists({...content, _id: target, _type: type})
   }
-  await transaction.patch(target, (patch) => patch.set({[path]: value})).commit()
+  // An item of an array is replaced whole: without its key, Sanity would lock the array.
+  const _key = /\[_key=="([^"]+)"\]$/.exec(path)?.[1]
+  await transaction.patch(target, (patch) => patch.set({[path]: _key ? {_key, ...value} : value})).commit()
 }

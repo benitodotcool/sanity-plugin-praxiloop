@@ -36,6 +36,12 @@ test('makes the draft from the published document', async () => {
   ])
 })
 
+test('keeps the key of a video that is itself the item of an array', async () => {
+  const client = fakeClient()
+  await writeValue(client, {id: 'versions.r.abc', type: 'series', path: 'medias[_key=="a"]', liveEdit: false}, value)
+  assert.deepEqual(client.calls[0], ['set', 'versions.r.abc', {'medias[_key=="a"]': {_key: 'a', _type: 'praxi.video'}}])
+})
+
 test('makes a new draft when nothing is published', async () => {
   const client = fakeClient()
   await write(client, 'drafts.abc')
