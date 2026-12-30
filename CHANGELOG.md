@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-30
+
+### Internal
+
+Nothing changes for users.
+
+- ci: remove the signature of Claude from pull requests
+
 ## [0.1.5] - 2026-12-30
 
 ### Internal
@@ -47,7 +55,8 @@ No change in the code: first version published by GitHub Actions, with provenanc
 - `praxi.video`: a field that splits a video in the browser, as set in the config or by the editor for each video, uploads its files, and writes to the draft or to the open release.
 - `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.
 
-[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.2...v0.1.3
