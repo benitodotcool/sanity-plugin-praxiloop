@@ -79,6 +79,30 @@ export async function uploadVideo(
   }
 }
 
+/** The path of every item of an array that has this key, anywhere in `value`. */
+function pathsOf(value: unknown, key: string, path = ''): string[] {
+  if (Array.isArray(value))
+    return value.flatMap((item: unknown, index) => {
+      const itemKey = (item as {_key?: unknown} | null)?._key
+      const at = typeof itemKey === 'string' ? `${path}[_key=="${itemKey}"]` : `${path}[${index}]`
+      return [...(itemKey === key ? [at] : []), ...pathsOf(item, key, at)]
+    })
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([name, child]) => pathsOf(child, key, path ? `${path}.${name}` : name))
+}
+
+/** Where a field is now: an item moved to another array is found by its key. Null when the item is gone. */
+export function currentPath(document: unknown, path: string): string | null {
+  const [, item, key, rest = ''] = /^(.*\[_key=="([^"]+)"\])(.*)$/s.exec(path) ?? []
+  if (!item || !key) return path
+  const [found, ...others] = pathsOf(document, key)
+  if (found === item || others.includes(item)) return path
+  return found !== undefined && !others.length ? found + rest : null
+}
+
+/** The part of a path that follows its item when the item moves to another array. */
+export const itemPath = (path: string) => path.slice(Math.max(0, path.lastIndexOf('[_key==')))
+
 /** Writes through the client, not through the form: the encode can outlive the field. */
 export async function writeValue(
   client: SanityClient,
@@ -87,12 +111,16 @@ export async function writeValue(
 ) {
   const target = targetId(id, liveEdit)
   const transaction = client.transaction()
-  if (!target.startsWith('versions.')) {
-    const published = target === publishedId(id) ? null : await client.getDocument(publishedId(id))
-    const {_rev, _createdAt, _updatedAt, ...content} = published ?? {_id: target, _type: type}
+  let document = await client.getDocument(target)
+  if (!document && !target.startsWith('versions.')) {
+    if (target !== publishedId(id)) document = await client.getDocument(publishedId(id))
+    const {_rev, _createdAt, _updatedAt, ...content} = document ?? {_id: target, _type: type}
     transaction.createIfNotExists({...content, _id: target, _type: type})
   }
+  // Setting a field of an item that is gone does nothing, and says nothing.
+  const place = document ? currentPath(document, path) : path
+  if (place === null) throw new Error('Its field is no longer in the document: it was removed during the import.')
   // An item of an array is replaced whole: without its key, Sanity would lock the array.
-  const _key = /\[_key=="([^"]+)"\]$/.exec(path)?.[1]
-  await transaction.patch(target, (patch) => patch.set({[path]: _key ? {_key, ...value} : value})).commit()
+  const _key = /\[_key=="([^"]+)"\]$/.exec(place)?.[1]
+  await transaction.patch(target, (patch) => patch.set({[place]: _key ? {_key, ...value} : value})).commit()
 }

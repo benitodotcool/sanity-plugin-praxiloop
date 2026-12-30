@@ -8,7 +8,7 @@ import type {DragEvent} from 'react'
 import {pathToString, unset, useClient, useFormValue, useSchema} from 'sanity'
 import type {ObjectInputProps, SanityClient} from 'sanity'
 
-import {uploadVideo, writeValue} from './document.ts'
+import {itemPath, uploadVideo, writeValue} from './document.ts'
 import type {PraxiVideoValue} from './document.ts'
 import {choicesOf, ImportDialog} from './dialog.tsx'
 import {encodeVideo, readVideo} from './encode.ts'
@@ -99,8 +99,8 @@ export function createInput(pluginConfig: PraxiInputConfig) {
     const type = useFormValue(['_type']) as string
     const liveEdit = Boolean((useSchema().get(type) as {liveEdit?: boolean} | undefined)?.liveEdit)
     const field = pathToString(path)
-    // One job per field and per version of the document.
-    const key = `${id.replace(/^drafts\./, '')}:${field}`
+    // One job per field and per version of the document. It follows an item that moves to another array.
+    const key = `${id.replace(/^drafts\./, '')}:${itemPath(field)}`
     const job = useSyncExternalStore(jobStore.subscribe, jobStore.get).find((entry) => entry.key === key)
     const [over, setOver] = useState(false)
     const [asking, setAsking] = useState<{file: File; source: Source} | null>(null)
