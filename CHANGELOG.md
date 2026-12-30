@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- An import that is cancelled, that fails, or whose item was removed meanwhile no longer leaves its files in your assets. A file that was already there, or that a document uses, stays.
+- `uploadVideo` deletes the files it made when it fails or is aborted.
+
 ## [0.1.3] - 2026-12-30
 
 ### Fixed

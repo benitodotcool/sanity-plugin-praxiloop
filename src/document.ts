@@ -40,7 +40,25 @@ export interface UploadOptions {
   signal?: AbortSignal
 }
 
-/** Uploads every file of an encoded video to your assets, and returns the value of the field, for you to write. */
+// How far the clock of the editor may run ahead of the one of Sanity.
+const CLOCK_DRIFT = 60_000
+
+/** The assets each upload made, by the value it returned. */
+const madeBy = new WeakMap<PraxiVideoValue, string[]>()
+
+// One by one: Sanity refuses to delete an asset a document still uses, and that one stays.
+const discard = (client: SanityClient, ids: string[]) => Promise.allSettled(ids.map((id) => client.delete(id)))
+
+/** Deletes the files an upload made, when its value is not written after all. */
+export async function discardVideo(client: SanityClient, value: PraxiVideoValue) {
+  await discard(client, madeBy.get(value) ?? [])
+  madeBy.delete(value)
+}
+
+/**
+ * Uploads every file of an encoded video to your assets, and returns the value of the field, for you to write.
+ * An upload that fails or is aborted deletes the files it made.
+ */
 export async function uploadVideo(
   client: SanityClient,
   video: EncodedVideo,
@@ -49,33 +67,52 @@ export async function uploadVideo(
   const name = video.source.filename.replace(/\.[^.]*$/, '')
   const total = video.renditions.length + video.posters.length + (video.audio ? 1 : 0) + (original ? 1 : 0)
   let done = 0
-  const upload = async (kind: 'file' | 'image', blob: Blob, filename: string) => {
-    signal.throwIfAborted()
-    const asset = await client.assets.upload(kind, blob, {filename, contentType: blob.type})
-    onProgress(++done / total)
-    return reference(kind, asset._id)
+  // For the same bytes Sanity gives back the asset it has: only one made since is this upload's to delete.
+  const since = Date.now() - CLOCK_DRIFT
+  const made: string[] = []
+  const sent: Promise<unknown>[] = []
+  const upload = (kind: 'file' | 'image', blob: Blob, filename: string) => {
+    const one = (async () => {
+      signal.throwIfAborted()
+      const asset = await client.assets.upload(kind, blob, {filename, contentType: blob.type})
+      if (Date.parse(asset._createdAt) >= since) made.push(asset._id)
+      onProgress(++done / total)
+      return reference(kind, asset._id)
+    })()
+    sent.push(one)
+    return one
   }
-  const [renditions, posters, audio, file] = await Promise.all([
-    Promise.all(
-      video.renditions.map(async ({width, height, blob}) => ({
-        ...{_key: `w${width}`, _type: 'rendition' as const, width, height},
-        file: await upload('file', blob, `${name}-${width}.mp4`),
-      })),
-    ),
-    Promise.all(
-      video.posters.map(async ({time, blob}) => ({
-        ...{_key: `t${String(time).replace('.', '_')}`, _type: 'poster' as const, time},
-        image: await upload('image', blob, `${name}-poster-${time}.${blob.type.split('/')[1]}`),
-      })),
-    ),
-    video.audio && upload('file', video.audio, `${name}.m4a`),
-    original && upload('file', original, original.name),
-  ])
-  const {duration, width, height, hasSound} = video
-  return {
-    ...{_type: 'praxi.video' as const, duration, width, height, renditions, posters, hasSound},
-    ...(audio && {audio}),
-    source: {...video.source, ...(file && {file})},
+  try {
+    const [renditions, posters, audio, file] = await Promise.all([
+      Promise.all(
+        video.renditions.map(async ({width, height, blob}) => ({
+          ...{_key: `w${width}`, _type: 'rendition' as const, width, height},
+          file: await upload('file', blob, `${name}-${width}.mp4`),
+        })),
+      ),
+      Promise.all(
+        video.posters.map(async ({time, blob}) => ({
+          ...{_key: `t${String(time).replace('.', '_')}`, _type: 'poster' as const, time},
+          image: await upload('image', blob, `${name}-poster-${time}.${blob.type.split('/')[1]}`),
+        })),
+      ),
+      video.audio && upload('file', video.audio, `${name}.m4a`),
+      original && upload('file', original, original.name),
+    ])
+    signal.throwIfAborted()
+    const {duration, width, height, hasSound} = video
+    const value: PraxiVideoValue = {
+      ...{_type: 'praxi.video' as const, duration, width, height, renditions, posters, hasSound},
+      ...(audio && {audio}),
+      source: {...video.source, ...(file && {file})},
+    }
+    madeBy.set(value, made)
+    return value
+  } catch (error) {
+    // The uploads on their way cannot be stopped: they end first, so that none is left behind.
+    await Promise.allSettled(sent)
+    await discard(client, made)
+    throw error
   }
 }
 
