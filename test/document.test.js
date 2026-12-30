@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {targetId, uploadVideo, writeValue} from '../src/document.ts'
+import {currentPath, itemPath, targetId, uploadVideo, writeValue} from '../src/document.ts'
 
 /** Records what a transaction holds. */
 function fakeClient(documents = {}) {
@@ -27,13 +27,61 @@ test('writes where the editor is', () => {
 })
 
 test('makes the draft from the published document', async () => {
-  const client = fakeClient({abc: {_id: 'abc', _type: 'series', _rev: '1', _updatedAt: 'x', title: 'Market'}})
+  const medias = [{_key: 'a'}]
+  const client = fakeClient({abc: {_id: 'abc', _type: 'series', _rev: '1', _updatedAt: 'x', title: 'Market', medias}})
   await write(client, 'abc')
   assert.deepEqual(client.calls, [
-    ['create', {_id: 'drafts.abc', _type: 'series', title: 'Market'}],
+    ['create', {_id: 'drafts.abc', _type: 'series', title: 'Market', medias}],
     ['set', 'drafts.abc', SET],
     ['commit'],
   ])
+})
+
+test('writes to a draft that exists without making it again', async () => {
+  const client = fakeClient({'drafts.abc': {_id: 'drafts.abc', _type: 'series', medias: [{_key: 'a'}]}})
+  await write(client, 'abc')
+  assert.deepEqual(client.calls, [['set', 'drafts.abc', SET], ['commit']])
+})
+
+test('finds an item that moved to another array, by its key', () => {
+  const document = {
+    title: 'Market',
+    medias: [{_key: 'a'}, {_key: 'folder', items: [{_key: 'b', video: {renditions: [{_key: 'w360'}]}}]}],
+    covers: [{_key: 'w360'}, {_key: 'twice'}],
+    more: [{_key: 'twice'}],
+  }
+  assert.equal(currentPath(document, 'video'), 'video')
+  assert.equal(currentPath(document, 'hero.video'), 'hero.video')
+  assert.equal(currentPath(document, 'medias[_key=="a"].video'), 'medias[_key=="a"].video')
+  assert.equal(currentPath(document, 'medias[_key=="b"].video'), 'medias[_key=="folder"].items[_key=="b"].video')
+  assert.equal(currentPath(document, 'medias[_key=="b"]'), 'medias[_key=="folder"].items[_key=="b"]')
+  assert.equal(currentPath(document, 'medias[_key=="gone"].video'), null)
+  // The same key in two arrays: the item stays where it was when it is still there, and is lost otherwise.
+  assert.equal(currentPath(document, 'covers[_key=="twice"]'), 'covers[_key=="twice"]')
+  assert.equal(currentPath(document, 'medias[_key=="twice"]'), null)
+})
+
+test('the job of a video follows its item, not the array that holds it', () => {
+  assert.equal(itemPath('video'), 'video')
+  assert.equal(itemPath('hero.video'), 'hero.video')
+  assert.equal(itemPath('medias[_key=="a"].video'), '[_key=="a"].video')
+  assert.equal(itemPath('medias[_key=="folder"].items[_key=="b"]'), '[_key=="b"]')
+})
+
+test('writes a video where its item is now, when it moved during the import', async () => {
+  const medias = [{_key: 'folder', items: [{_key: 'a'}]}]
+  const client = fakeClient({'drafts.abc': {_id: 'drafts.abc', _type: 'series', medias}})
+  await write(client, 'drafts.abc')
+  assert.deepEqual(client.calls, [
+    ['set', 'drafts.abc', {'medias[_key=="folder"].items[_key=="a"].video': value}],
+    ['commit'],
+  ])
+})
+
+test('says so when the item of a video was removed during the import', async () => {
+  const client = fakeClient({'drafts.abc': {_id: 'drafts.abc', _type: 'series', medias: []}})
+  await assert.rejects(write(client, 'drafts.abc'), /no longer in the document/)
+  assert.deepEqual(client.calls, [])
 })
 
 test('keeps the key of a video that is itself the item of an array', async () => {
