@@ -43,7 +43,8 @@ export async function runJob(
 
   const onProgress = (progress: number) => {
     const rounded = Math.round(progress * 100) / 100
-    if (jobs.some((job) => job.key === key && job.progress !== rounded))
+    // A cancelled job has left the list: its key can be the one of the next import of the same field.
+    if (!signal.aborted && jobs.some((job) => job.key === key && job.progress !== rounded))
       publish(jobs.map((job) => (job.key === key ? {...job, progress: rounded} : job)))
   }
   const run = queue.then(async () => {
@@ -52,8 +53,10 @@ export async function runJob(
     await task(onProgress, signal)
   })
   queue = run.catch(() => {})
+  // A cancelled job leaves at once, even while it waits for its turn. The queue still waits for its task to end.
+  const cancelled = new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
   try {
-    await run
+    await Promise.race([run, cancelled])
     return true
   } catch (error) {
     if (signal.aborted) return false
