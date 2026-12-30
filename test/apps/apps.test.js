@@ -72,3 +72,8 @@ test('the Studio builds with the plugin', (t) => {
   execFileSync(at('node_modules/.bin/sanity'), ['build', folder, '--yes'], {cwd: at('studio'), stdio: 'pipe'})
   assert.ok(existsSync(join(folder, 'index.html')))
 })
+
+// These commands load the config in Node, not in a browser.
+test('the Sanity CLI reads the schema', () => {
+  execFileSync(at('node_modules/.bin/sanity'), ['schema', 'validate'], {cwd: at('studio'), stdio: 'pipe'})
+})

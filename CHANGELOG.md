@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- The Sanity commands that read the config in Node, such as `sanity schema validate`, no longer fail with the plugin.
+
 ## [0.1.1] - 2026-12-29
 
 No change in the code: first version published by GitHub Actions, with provenance.
