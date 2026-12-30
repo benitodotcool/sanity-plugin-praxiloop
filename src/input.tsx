@@ -8,7 +8,7 @@ import type {DragEvent} from 'react'
 import {pathToString, unset, useClient, useFormValue, useSchema} from 'sanity'
 import type {ObjectInputProps, SanityClient} from 'sanity'
 
-import {itemPath, uploadVideo, writeValue} from './document.ts'
+import {discardVideo, itemPath, uploadVideo, writeValue} from './document.ts'
 import type {PraxiVideoValue} from './document.ts'
 import {choicesOf, ImportDialog} from './dialog.tsx'
 import {encodeVideo, readVideo} from './encode.ts'
@@ -155,8 +155,14 @@ export function createInput(pluginConfig: PraxiInputConfig) {
             onProgress: (progress) => onProgress(ENCODING + progress * (1 - ENCODING)),
             signal,
           })
-          signal.throwIfAborted()
-          await writeValue(client, {id, type, path: field, liveEdit}, uploaded)
+          try {
+            signal.throwIfAborted()
+            await writeValue(client, {id, type, path: field, liveEdit}, uploaded)
+          } catch (error) {
+            // No field took the video: its files would stay in the assets, used by nothing.
+            await discardVideo(client, uploaded)
+            throw error
+          }
         })
       } catch (error) {
         fail(file, error)

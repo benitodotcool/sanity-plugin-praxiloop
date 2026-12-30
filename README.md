@@ -29,7 +29,7 @@ export default defineConfig({
 defineField({name: 'video', type: 'praxi.video'})
 ```
 
-The field takes a dropped or selected video, asks how to split it, shows its progress, and can be cancelled. Videos are encoded one at a time. The editor can close the field, not the tab: the work happens there.
+The field takes a dropped or selected video, asks how to split it, shows its progress, and can be cancelled. Videos are encoded one at a time. The editor can close the field, not the tab: the work happens there. An import that is cancelled, that fails, or whose field is removed meanwhile leaves no file in your assets.
 
 ## What it stores
 
@@ -130,7 +130,7 @@ const encoded = await encodeVideo(file, settings, {onProgress, signal})
 const value = await uploadVideo(client, encoded, {original: file, onProgress, signal})
 ```
 
-`encodeVideo` gives the files as blobs and uploads nothing. `uploadVideo` puts them in your assets and returns the value of a `praxi.video` field, for you to write. Leave `original` out to not store it.
+`encodeVideo` gives the files as blobs and uploads nothing. `uploadVideo` puts them in your assets and returns the value of a `praxi.video` field, for you to write. Leave `original` out to not store it. An upload that fails or is aborted deletes the files it made.
 
 ## Browsers
 
