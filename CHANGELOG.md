@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-30
+
 ### Fixed
 
 - An import that is cancelled, that fails, or whose item was removed meanwhile no longer leaves its files in your assets. A file that was already there, or that a document uses, stays.
@@ -37,7 +39,8 @@ No change in the code: first version published by GitHub Actions, with provenanc
 - `praxi.video`: a field that splits a video in the browser, as set in the config or by the editor for each video, uploads its files, and writes to the draft or to the open release.
 - `encodeVideo` and `uploadVideo`: the two halves of the field, for another interface.
 
-[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/brun-network/sanity-plugin-praxi/compare/v0.1.0...v0.1.1
