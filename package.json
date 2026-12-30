@@ -41,7 +41,9 @@
     "test:browser": "npm run build && node --test \"test/browser/*.test.js\"",
     "test:apps": "npm run build && npm --prefix test/apps test",
     "check": "tsc --noEmit && npm test && npm run test:browser && publint --strict && attw --pack --profile esm-only",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "version": "npm --prefix test/apps install --package-lock-only",
+    "release": "node scripts/release.js"
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.8",
